@@ -728,3 +728,30 @@ Comparaisons sur la validation : 13, inchangé.
 - le modèle figé, la fourchette, q et la table d'entraînement ne changent pas.
 
 **Limite.** Un niveau de repli finit un mois plus tôt que celui avec lequel le modèle a été validé. L'écart attendu est faible, puisque c'est une moyenne sur 52 semaines décalée d'un mois, mais il n'a pas été mesuré sur la validation. Les prévisions concernées sont repérables par leur règle, pour l'évaluation prospective.
+
+## 30. Page de démonstration (v0.5, première étape) — 30/11/2026, avant le code
+
+Comparaisons sur la validation : 13, inchangé ; la page n'en ajoute aucune.
+
+**But.** Montrer en une page, à un lecteur non spécialiste, la prévision du lendemain, sa fourchette, la décision d'achat et la fiabilité de la chaîne. Décisions prises sur la maquette du 30/11/2026 : la structure de la maquette ; le volume d'achat exprimé pour un fournisseur à 1 % de part de marché, comme en v0.3 ; le français ; un hébergement sur GitHub Pages, gratuit pour un dépôt public. AWS est écarté pour la page : son offre gratuite s'arrête au plus tard 6 mois après l'ouverture du compte, puis le compte est suspendu (FAQ de l'offre gratuite d'AWS, lue le 30/11/2026).
+
+**Contenu.**
+
+- Quatre chiffres clés : le pic attendu, avec l'intervalle à 80 % ; le creux ; l'énergie du jour ; le volume d'achat proposé pour le fournisseur à 1 %.
+- La courbe des 48 demi-heures, avec les intervalles à 80 % et à 95 %.
+- La règle d'achat expliquée en une phrase, avec l'avertissement « règle de la v0.3, non validée ».
+- La fiabilité : l'erreur de la validation, présentée comme mesurée sur des données passées ; l'historique de toutes les prévisions et absences, avec leur statut, leur marge avant midi et le lien vers leur exécution GitHub ; un tableau mois par mois de l'erreur en conditions réelles, comparée à « répéter la semaine précédente » et à la prévision de RTE publiée après midi. Ce tableau porte sur les mêmes jours et les mêmes demi-heures pour les trois colonnes, ne contient que des erreurs agrégées, et reste vide, avec une phrase qui le dit, tant que la consommation consolidée du mois n'est pas publiée.
+- Si la chaîne a écrit une absence, la page l'affiche avec sa cause, au lieu d'une prévision.
+- Les mentions « prévisions produites par ce projet, pas des données RTE », les limites et les sources avec leurs licences.
+
+**Ce que la page ne contient jamais :** aucune série ni courbe de RTE (ni consommation réelle, ni prévision de RTE) ; aucune donnée de la période de test ; aucune donnée personnelle, aucun cookie, aucun outil de mesure d'audience, aucun script venu d'un autre site, aucun formulaire.
+
+**Sécurité, selon la liste des failles classiques d'une mise en ligne.** La page est un site fixe (HTML, CSS et images SVG) régénéré par la chaîne : pas de serveur, pas de base de données, pas de compte ni de connexion, aucune clé envoyée au navigateur, aucun appel d'API depuis le navigateur, aucun téléversement, aucun prix ni quantité modifiable par le visiteur, aucun modèle de langage. Sont donc sans objet : l'accès administrateur, l'accès aux données d'un autre, l'injection SQL, les droits par ligne, les tâches en arrière-plan, la limitation des requêtes et le test de charge, la page étant servie par le réseau de diffusion de GitHub (limite souple de 100 Go de bande passante par mois). Restent :
+
+- **l'injection de script** : chaque valeur insérée dans la page est échappée, et une politique de sécurité du contenu stricte, posée par une balise de la page, n'autorise que les fichiers de la page elle-même ; la page ne contient aucun JavaScript, et les liens externes s'ouvrent sans transmettre la page d'origine. Un test vérifie l'échappement d'une valeur piégée et l'absence de script ;
+- **le transport** : HTTPS imposé par le réglage de GitHub Pages. Limite acceptée : GitHub Pages ne permet pas d'ajouter des en-têtes HTTP, dont celui qui interdit l'affichage de la page dans le cadre d'un autre site ; le risque est faible, la page ne permettant aucune action ;
+- **la publication** : un job séparé, seul à recevoir les droits `pages: write` et `id-token: write`, dans l'environnement `github-pages` limité à la branche `main` ; le job qui construit la page n'a aucun droit d'écriture ; actions épinglées par SHA ; le test des workflows est étendu à ces règles ;
+- **les conditions de GitHub Pages** : un site de moins de 1 Go, sans usage commercial ni transaction sensible ;
+- **avant la mise en ligne** : un audit `/audit-securite` du dépôt ; après : une vérification en ligne de la page et de ses en-têtes.
+
+**Limite.** La page n'est à jour que lorsque la chaîne a tourné, c'est-à-dire chaque matin à la main jusqu'au déclencheur automatique.

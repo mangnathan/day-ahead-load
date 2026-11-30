@@ -4,6 +4,9 @@ Les évolutions notables du projet sont notées ici, selon le format [Keep a Cha
 
 ## [Non publié]
 
+### Ajouté
+- Page de démonstration (journal des choix, entrée 30) : la prévision du lendemain avec sa fourchette, le volume d'achat pour un fournisseur à 1 % de part de marché, l'historique des prévisions avec le lien vers leur preuve GitHub, et un tableau de fiabilité mois par mois en conditions réelles, vide tant que la consommation validée n'est pas publiée. Site fixe sur GitHub Pages, sans JavaScript ni cookie ; construit par un job sans droit d'écriture et publié par un job séparé.
+
 ### Modifié
 - Figure du README : le titre donne le message (2,3 fois moins d'erreur que de répéter la semaine précédente, au moment d'acheter), les prévisions disponibles à midi sont séparées de celles de RTE, publiées après midi, et les libellés sont en mots simples. Les chiffres ne changent pas.
 
