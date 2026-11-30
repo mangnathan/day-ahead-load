@@ -4,6 +4,9 @@ Les évolutions notables du projet sont notées ici, selon le format [Keep a Cha
 
 ## [Non publié]
 
+### Modifié
+- Figure du README : le titre donne le message (2,3 fois moins d'erreur que de répéter la semaine précédente, au moment d'acheter), les prévisions disponibles à midi sont séparées de celles de RTE, publiées après midi, et les libellés sont en mots simples. Les chiffres ne changent pas.
+
 ## [v0.4] — 2026-11-30
 
 Chaîne quotidienne, observée du 25 au 30/11/2026, test fermé (ADR 0006). Calcul fiable, 6 jours livrés sur 6 ; les départs planifiés de GitHub arrivent 8 à 10 heures trop tard, la chaîne est donc lancée à la main jusqu'à la v0.5.

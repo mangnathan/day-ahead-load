@@ -8,7 +8,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/mape-validation-sombre.svg">
-  <img alt="MAPE de validation : RTE J-1 corrigée 1,72 % et 1,92 %, RTE J-1 brute 2,58 %, prévision de day-ahead-load réentraînée chaque mois 2,67 %, même demi-heure 7 jours avant 6,04 %, même jour 52 semaines avant 6,34 %" src="docs/images/mape-validation-clair.svg">
+  <img alt="À midi, au moment d'acheter, day-ahead-load fait 2,3 fois moins d'erreur que de répéter la semaine précédente. Erreur moyenne sur la validation : parmi les prévisions disponibles à midi, day-ahead-load 2,67 %, répéter la semaine précédente 6,04 %, répéter l'an dernier 6,34 % ; parmi celles de RTE, publiées après midi, 2,58 % brute, 1,92 % et 1,72 % corrigées" src="docs/images/mape-validation-clair.svg">
 </picture>
 
 ## Le problème
