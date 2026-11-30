@@ -755,3 +755,50 @@ Comparaisons sur la validation : 13, inchangé ; la page n'en ajoute aucune.
 - **avant la mise en ligne** : un audit `/audit-securite` du dépôt ; après : une vérification en ligne de la page et de ses en-têtes.
 
 **Limite.** La page n'est à jour que lorsque la chaîne a tourné, c'est-à-dire chaque matin à la main jusqu'au déclencheur automatique.
+
+## 31. Protocole d'ouverture du test (v1.0) — 30/11/2026, avant le script et avant toute ouverture
+
+Comparaisons sur la validation : 13, inchangé. L'ouverture du test n'est pas une comparaison : elle juge une procédure déjà choisie, sans rien choisir.
+
+Cette entrée ne fixe rien de nouveau. Elle rassemble ce que les ADR 0001, 0004 et 0005 ont déjà décidé, pour que l'ouverture se fasse une seule fois, sans aucun choix après avoir vu un résultat.
+
+### Données, vérifiées le 30/11/2026 sans aucune erreur calculée
+
+- **Consommation** : éCO2mix téléchargé le 14/11/2026, empreintes sha256 dans `docs/v0.1-prevision-ponctuelle/data/table-resume.json`. Sur le test (01/09/2025 au 31/08/2026), 17 515 demi-heures consolidées sur 17 520.
+- **Exclusions, les mêmes pour le modèle et pour toutes les références** : les 4 demi-heures de l'heure ambiguë du 26/10/2025 (écartées depuis la v0.1) et la demi-heure absente du 01/01/2026 à 00 h 00. Toute demi-heure où une référence n'est pas calculable est retirée de la comparaison avec cette référence, et le nombre retiré est publié.
+- **Entrées** : météo, calendrier et niveau complets sur les 17 520 demi-heures ; calcul de secours de la météo sur 4 jours (24 au 27/06/2026), enregistré.
+- **Prix des écarts** : 35 040 quarts d'heure sur 35 040. Un quart d'heure sans prix serait retiré des deux stratégies d'achat à la fois (ADR 0005).
+
+### Procédure, figée par les ADR 0001 et 0004
+
+- **Prévision** : chaque mois M du test, un modèle de configuration A17 (LightGBM, 100 itérations, graine 20261117, 14 variables, entraînement depuis le 01/01/2017 sur la météo ERA5) apprend jusqu'à la fin de M − 4, puis prévoit le mois avec la météo prévue de la veille (calcul ECMWF de 00 UTC). Fenêtre croissante : les mois du test déjà publiés en consolidé entrent dans l'apprentissage, comme dans la réalité.
+- **Fourchette (Q1)** : prévision plus les quantiles 0,025, 0,1, 0,5, 0,9 et 0,975 des résidus de la même demi-heure, sur les jours publiés à midi la veille (jusqu'à la fin de M − 3, fin de M − 4 pour le 1er du mois), dans les 12 derniers mois civils disponibles, calculés avec la météo prévue ; au moins 90 jours de résidus.
+- **Achat** : au quantile q = 0,4616 (ADR 0005), prix de référence fixe de 61,1 €/MWh, part de marché de 1 %, deux prix d'écart au pas de 15 minutes.
+
+### Critères, ceux de l'ADR 0001, sans modification
+
+| Critère | Réussite | Échec |
+|---|---|---|
+| MAPE par demi-heure | Au plus 0,5 × la MAPE du naïf J-7 sur les mêmes demi-heures | Plus de 0,75 × ; entre les deux, « insuffisant » |
+| Couverture | 80 % entre 75 et 85 %, **et** 95 % entre 92 et 98 % | Une des deux hors de sa plage |
+| Pinball moyen (niveaux 0,025 à 0,975) | Meilleur que la référence de quantiles (naïf J-7 plus quantiles empiriques de ses erreurs passées par demi-heure, 12 derniers mois de consolidé disponibles à midi la veille) | Égal ou moins bon |
+| Décision | Coût de l'achat au quantile q inférieur au coût de l'achat à la prévision ponctuelle | Égal ou supérieur |
+
+Le verdict suit le texte de l'ADR 0001. Les intervalles à 95 % par bootstrap par blocs d'une semaine (10 000 tirages, graine 20261117) sont publiés à côté de chaque écart, comme information ; ils ne changent pas le verdict.
+
+### Publications complémentaires, déjà prévues
+
+MAPE par trimestre ; couverture par saison et par tranche horaire ; tous les résultats aussi séparés avant et après le 13/05/2026 (changement de cycle de la météo rejouée), sans présenter cet écart comme la mesure de l'avantage ; écart à la prévision J-1 de RTE, brute et corrigée, alignée par la moyenne de f(t − 15) et f(t), étiquetée « avantagée », jamais un critère ; coût en euros comme résultat indicatif. Toutes les sorties sont des chiffres agrégés, jamais une série.
+
+### Prédictions écrites avant l'ouverture, à confirmer ou démentir
+
+- Couverture trop basse en hiver et trop haute en été (v0.2, rapport et README).
+- Critère de décision indiscernable, ou en échec (v0.3, rapport).
+
+### Mécanique
+
+1. Un script d'ouverture unique, commité avant l'ouverture. Essayé d'abord **à blanc sur la validation** : il doit y redonner les chiffres déjà publiés (MAPE 2,667 % ; couvertures 77,5 % et 94,2 % ; pinball 288 MW contre 831 MW ; écart de coût de l'achat au quantile q de −599 € sur janvier-août 2025) ; sinon, il est corrigé avant toute ouverture.
+2. Un commit dédié passe `guard.TEST_OPEN` à `True`, avec l'accord explicite de Nathan.
+3. **Une seule exécution.** Sa sortie (chiffres agrégés) est commitée telle quelle, avec l'empreinte des données et le commit du script.
+4. **Si une erreur de code est trouvée après l'ouverture** : elle est corrigée dans un commit qui l'explique, le script est relancé une fois, et les deux résultats sont publiés côte à côte, avec la raison. Aucun réglage du modèle, de la fourchette ou de q n'est permis après l'ouverture.
+5. Le rapport et l'ADR de la v1.0 publient chaque critère, réussi ou non.
