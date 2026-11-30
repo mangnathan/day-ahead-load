@@ -25,10 +25,12 @@ import pandas as pd
 from day_ahead_load import calendar_features as cal
 from day_ahead_load import frozen
 from day_ahead_load import modelling as md
+from day_ahead_load import references as refs
 from day_ahead_load import table as tb
 from day_ahead_load import weather_features as wf
 
 PARIS = "Europe/Paris"
+LEVEL_RULE_M3 = "règle M+3"
 SAFETY_MARGIN = timedelta(hours=2)
 RUN_DAYS_BACK = 4  # calculs de D-4 à D-1 : lissage sur 72 h et heures de D
 LABELS = [
@@ -94,6 +96,7 @@ class Inputs:
     day: date
     runs: pd.DataFrame  # indice national de chaque calcul de 00 UTC, (calcul, heure)
     level: float | None  # niveau des 52 semaines, connu à midi la veille
+    level_rule: str | None = None  # règle qui a donné ce niveau (entrée 29)
 
 
 def features(inputs: Inputs) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -180,6 +183,7 @@ def core(
         "sources": SOURCES,
         "quantile_d_achat": {"q": frozen.PURCHASE_Q, "etiquette": frozen.PURCHASE_LABEL},
         "niveau_52_semaines_mw": None if inputs.level is None else round(inputs.level, 1),
+        "regle_du_niveau": inputs.level_rule,
         "calculs_meteo_utilises": weather_runs_used(inputs),
         "artefacts": meta,
         "demi_heures": rows,
@@ -206,6 +210,64 @@ def write_once(path: Path, text: str) -> bool:
 
 def now_utc() -> datetime:
     return datetime.now(UTC)
+
+
+def consolidated_end(target: pd.Series) -> pd.Timestamp:
+    """Fin (exclue, heure de Paris) du dernier mois entièrement couvert par le consolidé."""
+    last = pd.Timestamp(pd.DatetimeIndex(target.index).max()).tz_convert(PARIS)
+    after = last + pd.Timedelta(minutes=30)
+    if after == after.normalize().replace(day=1):
+        return after  # la dernière demi-heure ferme son mois
+    return last.normalize().replace(day=1)
+
+
+def levels_with_fallback(
+    target: pd.Series, days: list[date]
+) -> tuple[dict[str, float | None], dict[str, str]]:
+    """Niveaux des 52 semaines de `days`, avec le repli de l'entrée 29 du journal des choix.
+
+    Règle M+3 quand sa fenêtre est complète ; sinon, fenêtre arrêtée à la fin du dernier mois
+    entièrement couvert par le consolidé `target` (jamais après la fin M+3), même seuil de
+    complétude. Renvoie les niveaux (None si aucune fenêtre complète) et la règle de chacun.
+    """
+    primary = tb.level_by_day(target, days)
+    decision = pd.DatetimeIndex([pd.Timestamp(d) - refs.DAY + refs.DECISION_HOUR for d in days])
+    m3_ends = refs.consolidated_available_until(decision)
+    published = consolidated_end(target)
+    stamps = pd.DatetimeIndex(target.index)
+    first_known = stamps.min()
+    levels: dict[str, float | None] = {}
+    rules: dict[str, str] = {}
+    for day, value, m3_end in zip(days, primary.to_numpy(), m3_ends, strict=True):
+        key = str(day)
+        if np.isfinite(value):
+            levels[key], rules[key] = round(float(value), 1), LEVEL_RULE_M3
+            continue
+        end = min(published, pd.Timestamp(m3_end).tz_localize(PARIS))
+        start = end - pd.Timedelta(weeks=tb.LEVEL_WEEKS)
+        window = target[(stamps >= start) & (stamps < end)]
+        expected = (end - start) / pd.Timedelta(minutes=30)
+        if start >= first_known and len(window) >= tb.LEVEL_MIN_SHARE * expected:
+            last_day = (end - pd.Timedelta(days=1)).strftime("%d/%m/%Y")
+            levels[key] = round(float(window.mean()), 1)
+            rules[key] = f"repli : 52 semaines arrêtées au {last_day} (entrée 29)"
+        else:
+            levels[key] = None
+    return levels, rules
+
+
+def merge_rules(
+    previous_levels: dict[str, float | None],
+    previous_rules: dict[str, str],
+    merged_levels: dict[str, float | None],
+    computed_rules: dict[str, str],
+) -> dict[str, str]:
+    """Règle de chaque niveau publié : celle d'un niveau déjà publié ne change jamais."""
+    rules = dict(previous_rules)
+    for day, value in merged_levels.items():
+        if value is not None and previous_levels.get(day) is None and day in computed_rules:
+            rules[day] = computed_rules[day]
+    return dict(sorted(rules.items()))
 
 
 def merge_levels(

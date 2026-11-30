@@ -6,7 +6,9 @@ Lancé une fois par mois par le workflow « Niveau mensuel » :
 
 Télécharge l'export éCO2mix d'ODRÉ (deux fichiers), puis calcule, pour chaque jour livré D dont
 la décision (la veille, à midi) tombe dans le mois, le niveau des 52 dernières semaines de
-consolidé publié à cette heure (règle M+3). Seuls ces niveaux, des moyennes, sont publiés,
+consolidé publié à cette heure (règle M+3). Si le consolidé du mois attendu n'est pas encore
+publié, repli sur les 52 semaines arrêtées au dernier mois consolidé publié (entrée 29), et la
+règle de chaque niveau est écrite à côté de lui. Seuls ces niveaux, des moyennes, sont publiés,
 jamais la série. Un niveau incomplet est écrit vide : la chaîne n'émet alors pas de prévision.
 Relancé plusieurs fois par mois, il ne remplit que les niveaux vides des décisions encore à
 venir, et ne change jamais une valeur publiée.
@@ -19,8 +21,8 @@ import json
 import tempfile
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
-import numpy as np
 import pandas as pd
 
 from day_ahead_load import daily, diagnostics, eco2mix
@@ -48,22 +50,31 @@ def main() -> None:
         )
         target = tb.target_utc(instants)
     days = decision_days(args.mois)
-    levels = tb.level_by_day(target, days)
-    body = {
+    levels, rules = daily.levels_with_fallback(target, days)
+    now = datetime.now(UTC)
+    body: dict[str, Any] = {
         "mois_de_decision": args.mois,
         "source": "éCO2mix (RTE, via ODRÉ), Licence Ouverte 2.0",
-        "telecharge_le": datetime.now(UTC).isoformat(timespec="seconds"),
+        "telecharge_le": now.isoformat(timespec="seconds"),
         "fichiers_sha256": {d.dataset: d.sha256 for d in downloads},
-        "regle": "moyenne des 52 dernières semaines de consolidé publié à midi la veille (M+3)",
-        "niveaux": {
-            str(day): None if not np.isfinite(value) else round(float(value), 1)
-            for day, value in levels.items()
-        },
+        "regle": (
+            "moyenne des 52 dernières semaines de consolidé publié à midi la veille (M+3) ; "
+            "si cette fenêtre est incomplète, repli sur les 52 semaines arrêtées au dernier "
+            "mois consolidé publié (journal des choix, entrée 29)"
+        ),
+        "consolide_publie_jusqu_au": (
+            (daily.consolidated_end(target) - timedelta(days=1)).strftime("%Y-%m-%d")
+        ),
+        "niveaux": levels,
+        "regles": {day: rule for day, rule in rules.items() if levels[day] is not None},
     }
     path = args.donnees / "niveau" / f"{args.mois}.json"
     if path.exists():
-        previous = json.loads(path.read_text(encoding="utf-8"))["niveaux"]
-        body["niveaux"] = daily.merge_levels(previous, body["niveaux"], datetime.now(UTC))
+        previous = json.loads(path.read_text(encoding="utf-8"))
+        body["niveaux"] = daily.merge_levels(previous["niveaux"], levels, now)
+        body["regles"] = daily.merge_rules(
+            previous["niveaux"], previous.get("regles", {}), body["niveaux"], rules
+        )
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         json.dumps(body, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
