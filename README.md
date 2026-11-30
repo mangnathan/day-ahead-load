@@ -23,7 +23,7 @@ Le projet se met à la place d'un fournisseur dont les clients consomment comme 
 
 Mesurés sur la période de validation, du 15/03/2024 au 31/08/2025, avec la météo telle qu'elle était prévue la veille.
 
-**La prévision**, réentraînée chaque mois sur les seuls jours déjà publiés :
+**La prévision**, réentraînée chaque mois sur les seuls jours déjà publiés. L'erreur est mesurée par la MAPE, l'écart moyen entre prévision et consommation réelle, en pourcentage de la consommation :
 
 | | MAPE | Référence − modèle, en points (intervalle à 95 %) |
 |---|---|---|
@@ -33,7 +33,7 @@ Mesurés sur la période de validation, du 15/03/2024 au 31/08/2025, avec la mé
 | RTE J-1 brute, publiée après midi | 2,58 % | −0,08 [−0,37 ; +0,20] |
 | RTE J-1 corrigée de son biais récent, publiée après midi | 1,72 à 1,92 % | −0,95 [−1,18 ; −0,73] à −0,75 [−1,01 ; −0,50] |
 
-- La prévision fait moins de la moitié de l'erreur des prévisions naïves. Elle fait jeu égal avec la prévision brute de RTE, qui n'est pourtant pas disponible à l'heure de la décision, et reste derrière ses versions corrigées.
+- La prévision fait moins de la moitié de l'erreur des prévisions naïves, qui répètent la consommation d'une semaine ou d'un an plus tôt. Elle fait jeu égal avec la prévision brute de RTE, qui n'est pourtant pas disponible à l'heure de la décision, et reste derrière ses versions corrigées.
 - Avec une météo parfaite, impossible en pratique, l'erreur ne baisse que de 0,03 point : à un jour, l'erreur vient surtout du modèle, pas de la prévision météo.
 - Le modèle prévoit trop par temps froid, de 0,67 à 0,85 GW sous 10 °C, ainsi que les jours de pont et à Noël.
 - Le modèle de la v0.1, entraîné une seule fois, faisait 2,61 % sur les mêmes demi-heures. L'écart avec la version réentraînée chaque mois n'est pas distinguable du bruit.
@@ -42,7 +42,7 @@ Mesurés sur la période de validation, du 15/03/2024 au 31/08/2025, avec la mé
 
 **La décision d'achat** : avec un prix de référence fixe, acheter au quantile du vendeur de journaux ne se distingue pas d'un achat à la prévision centrale sur la validation ; la décision est très sensible à ce prix (voir le rapport).
 
-**La chaîne quotidienne**, observée du 25 au 30/11/2026 : 6 jours livrés sur 6, sans absence ni échec, en 31 à 140 secondes de calcul. Les départs planifiés de GitHub ont démarré 8 à 10 heures trop tard chaque jour : toutes les prévisions ont été lancées à la main, et 3 sur 6 sont arrivées après midi.
+**La chaîne quotidienne**, observée du 25 au 30/11/2026 : chacun des 6 jours a reçu sa prévision, sans absence ni erreur, en 31 secondes à 2 minutes 20 de calcul. Le démarrage automatique programmé sur GitHub est parti chaque jour avec 8 à 10 heures de retard : toutes les prévisions ont donc été lancées à la main, et 3 sur 6 sont arrivées après midi.
 
 Ces chiffres sont probablement optimistes : treize modèles ont été comparés sur cette même période, la météo prévue de la validation est en partie rejouée par ECMWF, et le naïf à 7 jours lit des données qu'un fournisseur n'aurait pas encore. Les critères de réussite, fixés avant toute modélisation, se jugent sur la période de test, ouverte une seule fois en v1.0. Le détail est dans les rapports de la [v0.1](docs/pdf/day-ahead-load_v0.1_Rapport-prevision-ponctuelle.pdf), de la [v0.2](docs/pdf/day-ahead-load_v0.2_Rapport-incertitude.pdf), de la [v0.3](docs/pdf/day-ahead-load_v0.3_Rapport-decision.pdf) et de la [v0.4](docs/pdf/day-ahead-load_v0.4_Rapport-chaine-quotidienne.pdf) (PDF).
 
@@ -53,13 +53,13 @@ Ces chiffres sont probablement optimistes : treize modèles ont été comparés 
   <img alt="Schéma : éCO2mix, ERA5 pour l'entraînement et le calcul ECMWF de 00 UTC de la veille pour la validation, le test et la production alimentent la table à la demi-heure, puis LightGBM, qui prévoit à midi la veille les 48 demi-heures du lendemain, avec leur fourchette et le volume à acheter" src="docs/images/schema-clair.svg">
 </picture>
 
-1. **Une table, une ligne par demi-heure.** La consommation nationale vient d'éCO2mix (RTE). Le calendrier marque les fériés, le lundi de Pentecôte, les ponts et la période de Noël. Le niveau récent de la consommation est la moyenne des 52 dernières semaines déjà publiées à midi la veille.
-2. **Une météo nationale.** La température, la nébulosité, le vent et le rayonnement sont lus en 12 points, un par grande région, puis pondérés par la consommation de chaque région. À l'entraînement, ils viennent de la réanalyse ERA5. Ensuite, ils viennent du calcul ECMWF lancé à 00 UTC la veille, le dernier disponible à coup sûr avant midi.
+1. **Une table, une ligne par demi-heure.** La consommation nationale vient d'éCO2mix (RTE). Le modèle n'apprend que sur la consommation dite consolidée, c'est-à-dire validée par RTE après coup, publiée avec plusieurs mois de retard. Le calendrier marque les fériés, le lundi de Pentecôte, les ponts et la période de Noël. Le niveau récent de la consommation est la moyenne des 52 dernières semaines déjà publiées à midi la veille.
+2. **Une météo nationale.** La température, la nébulosité, le vent et le rayonnement sont lus en 12 points, un par grande région, puis pondérés par la consommation de chaque région. À l'entraînement, ils viennent de la réanalyse ERA5, une reconstitution de la météo observée. Ensuite, ils viennent de la prévision météo du centre européen ECMWF lancée à minuit (00 UTC) la veille, la dernière disponible à coup sûr avant midi.
 3. **Rien de postérieur à midi la veille.** Un test remplace par une valeur absurde toute donnée publiée après l'heure de décision, et vérifie que la prévision ne change pas. Quand un calcul météo manque, le précédent prend le relais, et chaque cas est enregistré.
-4. **Le modèle.** LightGBM aux réglages par défaut, avec une graine fixée, entraîné depuis 2017. Il est réentraîné au début de chaque mois sur les seuls jours déjà publiés en consolidé : le modèle du mois M apprend jusqu'à la fin du mois M − 4, et un test refuse toute ligne plus récente.
-5. **La fourchette.** Chaque quantile ajoute à la prévision le quantile des erreurs passées de la même demi-heure, publiées avant midi la veille, sur 12 mois au plus. Les intervalles à 80 % et à 95 % vont des quantiles 0,1 à 0,9 et 0,025 à 0,975.
+4. **Le modèle.** LightGBM, un modèle d'apprentissage automatique qui additionne 100 petits arbres de décision, avec ses réglages par défaut et une graine aléatoire fixée pour que chaque calcul soit reproductible, entraîné depuis 2017. Il est réentraîné au début de chaque mois sur les seuls jours déjà publiés en consolidé : le modèle du mois M apprend jusqu'à la fin du mois M − 4, et un test refuse toute ligne plus récente.
+5. **La fourchette.** Elle est donnée par des quantiles : le quantile 0,1, par exemple, est la valeur sous laquelle la consommation ne devrait tomber qu'une fois sur dix. Chaque quantile ajoute à la prévision le quantile des erreurs passées de la même demi-heure, publiées avant midi la veille, sur 12 mois au plus. Les intervalles à 80 % et à 95 % vont des quantiles 0,1 à 0,9 et 0,025 à 0,975.
 6. **La décision d'achat.** Le niveau d'achat suit la règle du vendeur de journaux : il compare ce que coûte un MWh manquant et un MWh en trop, au vu des prix des écarts de RTE publiés par ENTSO-E et d'un prix de référence fixe. Chaque écart est ensuite chiffré au prix de sa période de règlement.
-7. **La chaîne quotidienne.** Chaque jour, avant midi, un workflow GitHub prévoit le lendemain avec un modèle, une fourchette et un quantile d'achat figés à la fin de la validation, qui ne lisent aucune consommation du test. Il publie une seule prévision par jour, jamais réécrite, ou une absence motivée si une entrée manque. Chaque fichier porte l'identifiant de l'exécution GitHub, les heures enregistrées par GitHub et l'empreinte de son contenu : la date d'un commit se règle à la main, pas celles-là.
+7. **La chaîne quotidienne.** Chaque jour, avant midi, une tâche exécutée par GitHub Actions, le service d'automatisation de GitHub, prévoit le lendemain. Elle utilise un modèle, une fourchette et un quantile d'achat figés à la fin de la validation, qui ne lisent aucune consommation de l'année de test. Elle publie une seule prévision par jour, jamais réécrite, ou une absence motivée si une donnée manque. Pour prouver que la prévision précède la consommation, chaque fichier porte l'identifiant et les heures de l'exécution, enregistrés par GitHub et impossibles à modifier, ainsi que l'empreinte de son contenu, une signature qui change si un seul caractère change. La date d'un enregistrement dans l'historique du code, elle, se règle à la main et ne prouve rien.
 
 ## Méthode
 
@@ -77,9 +77,9 @@ Ces chiffres sont probablement optimistes : treize modèles ont été comparés 
 - Les vacances scolaires et le calendrier propre à l'Alsace-Moselle ne sont pas dans le modèle.
 - Le biais par temps froid n'a pas d'explication établie, et les deux pires jours de la validation tombent sur les deux premiers jours de l'archive de météo prévue, où la température lissée sur 72 heures manque.
 - Les intervalles sont trop étroits en hiver sur la validation, faute d'erreurs d'hiver dans leur fenêtre de calibration. Sur le test, ils mélangeront les saisons : on s'attend à une couverture trop basse en hiver et trop haute en été.
-- La chaîne quotidienne ne se déclenche pas encore seule à l'heure : les départs planifiés de GitHub arrivent trop tard, et une personne la lance chaque matin.
-- GitHub supprime les exécutions d'un dépôt public après 90 jours au plus : la preuve d'antériorité devra être archivée autrement avant le 23/02/2027.
-- Le consolidé d'ODRÉ arrive plus tard que prévu : en décembre 2026, le niveau des 52 semaines s'arrête un mois plus tôt que celui avec lequel le modèle a été validé, et chaque prévision concernée le signale.
+- La chaîne quotidienne ne démarre pas encore seule à l'heure : le démarrage programmé sur GitHub arrive trop tard, et une personne la lance chaque matin.
+- GitHub supprime les traces d'exécution d'un dépôt public après 90 jours au plus. La preuve que chaque prévision précède la consommation devra être archivée autrement avant le 23/02/2027.
+- La consommation consolidée est publiée sur la plateforme ODRÉ plus tard que prévu. En décembre 2026, le niveau des 52 semaines s'arrête donc un mois plus tôt que celui avec lequel le modèle a été validé, et chaque prévision concernée le signale.
 
 ## Versions
 
