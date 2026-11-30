@@ -66,18 +66,29 @@ jobs:
           DEPART: ${{ github.event_name == 'workflow_dispatch' && inputs.depart || (github.event.schedule == '20 8 * * *' && 'premier' || 'second') }}
         run: uv run --no-sync python scripts/pipeline/daily_forecast.py --donnees donnees --depart "$DEPART"
 
-      - name: Horodater par GitHub
+      # Le jeton ne sert qu'à lire les heures enregistrées par GitHub ; le script Python, qui lit
+      # un fichier construit à partir de données extérieures, tourne ensuite sans lui.
+      - name: Lire les heures enregistrées par GitHub
+        id: heures
         if: steps.prevoir.outputs.fichier != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          FICHIER: ${{ steps.prevoir.outputs.fichier }}
         run: |
           RUN="repos/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          DEPART_EXECUTION=$(gh api "$RUN" --jq .run_started_at)
+          echo "depart=$(gh api "$RUN" --jq .run_started_at)" >> "$GITHUB_OUTPUT"
           FIN=$(gh api "$RUN/attempts/${{ github.run_attempt }}/jobs" \
             --jq '.jobs[] | select(.name == "Prévision du lendemain") | .steps[] | select(.name == "Prévoir") | .completed_at')
-          uv run --no-sync python scripts/pipeline/stamp_forecast.py \
-            --fichier "$FICHIER" --depart-execution "$DEPART_EXECUTION" --fin-prevision "$FIN"
+          echo "fin=$FIN" >> "$GITHUB_OUTPUT"
+
+      - name: Horodater par GitHub
+        if: steps.prevoir.outputs.fichier != ''
+        env:
+          FICHIER: ${{ steps.prevoir.outputs.fichier }}
+          DEPART_EXECUTION: ${{ steps.heures.outputs.depart }}
+          FIN: ${{ steps.heures.outputs.fin }}
+        run: >-
+          uv run --no-sync python scripts/pipeline/stamp_forecast.py
+          --fichier "$FICHIER" --depart-execution "$DEPART_EXECUTION" --fin-prevision "$FIN"
 
       - name: Enregistrer sur la branche de données
         if: always()
@@ -85,19 +96,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Git ignore tout hook ou moniteur de fichiers déposé dans donnees/.git par une étape
+          # précédente : seule cette étape a le jeton.
+          g() { git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
           cp ../docs/v0.4-chaine/README-donnees.md README.md
-          git add -A
-          if git diff --cached --quiet; then
+          g add -A
+          if g diff --cached --quiet; then
             echo "Rien de nouveau."
             exit 0
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Prévision quotidienne, exécution ${{ github.run_id }}"
+          g config user.name "github-actions[bot]"
+          g config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          g commit -m "Prévision quotidienne, exécution ${{ github.run_id }}"
           # Jeton passé à cette seule commande, jamais écrit dans la configuration de Git.
           AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
           echo "::add-mask::$AUTH"
-          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $AUTH" \
+          g -c http.https://github.com/.extraheader="AUTHORIZATION: basic $AUTH" \
             push origin HEAD:donnees/previsions
 
       - name: Signaler la panne
@@ -121,9 +135,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          JOUR: ${{ steps.prevoir.outputs.jour }}
         run: |
           NUMERO=$(gh issue list --label "$LABEL" --state open --json number --jq '.[0].number')
           if [ -n "$NUMERO" ]; then
-            gh issue comment "$NUMERO" --body "Retour à la normale : prévision du ${{ steps.prevoir.outputs.jour }} écrite par l'exécution ${{ github.run_id }}."
+            gh issue comment "$NUMERO" --body "Retour à la normale : prévision du $JOUR écrite par l'exécution ${{ github.run_id }}."
             gh issue close "$NUMERO"
           fi
