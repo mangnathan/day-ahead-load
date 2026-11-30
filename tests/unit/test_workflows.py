@@ -3,8 +3,12 @@
 - aucune action n'est référencée par une étiquette, qui peut être déplacée : seulement par SHA ;
 - aucun checkout ne garde le jeton dans `.git` : il n'est fourni qu'à l'étape qui pousse ;
 - aucun déclencheur `pull_request_target`, qui donne des droits d'écriture à du code de fork ;
-- une valeur venue de l'extérieur (`inputs`, `github.event`) n'est jamais collée dans un script
-  shell : elle passe par une variable d'environnement.
+- une valeur venue de l'extérieur (`inputs`, `github.event`) ou produite par une étape
+  (`steps.<id>.outputs`) n'est jamais collée dans un script shell : elle passe par une
+  variable d'environnement ;
+- toute poussée sur une branche de données ignore les hooks et le moniteur de fichiers de Git,
+  qu'une étape précédente aurait pu déposer dans la copie du dépôt ;
+- pre-commit référence ses dépôts externes par SHA, comme les actions.
 """
 
 from __future__ import annotations
@@ -17,7 +21,8 @@ import pytest
 WORKFLOWS = sorted((Path(__file__).resolve().parents[2] / ".github" / "workflows").glob("*.yml"))
 USES = re.compile(r"^\s*-?\s*uses:\s*(\S+)")
 PINNED = re.compile(r"^[\w.-]+/[\w.-]+(/[\w./-]+)?@[0-9a-f]{40}$")
-OUTSIDE_VALUE = re.compile(r"\$\{\{[^}]*\b(inputs\.|github\.event\.)")
+ROOT = Path(__file__).resolve().parents[2]
+OUTSIDE_VALUE = re.compile(r"\$\{\{[^}]*\b(inputs\.|github\.event\.|steps\.[\w-]+\.outputs\.)")
 ENV_ASSIGNMENT = re.compile(r"^\s+[A-Z_][A-Z0-9_]*:\s*\$\{\{")
 
 
@@ -50,3 +55,17 @@ def test_outside_values_reach_scripts_only_through_the_environment(path: Path) -
     for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
         if OUTSIDE_VALUE.search(line):
             assert ENV_ASSIGNMENT.match(line), f"{path.name}, ligne {number} : {line.strip()}"
+
+
+@pytest.mark.parametrize("path", WORKFLOWS, ids=lambda p: p.name)
+def test_pushes_ignore_hooks_left_in_the_data_copy(path: Path) -> None:
+    text = path.read_text(encoding="utf-8")
+    if "push origin" in text:
+        assert "core.hooksPath=/dev/null" in text and "core.fsmonitor=false" in text
+        assert not re.search(r"^\s+git (add|commit|push|diff)\b", text, re.MULTILINE)
+
+
+def test_pre_commit_repositories_are_pinned_by_commit_sha() -> None:
+    text = (ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8")
+    revs = re.findall(r"^\s+rev:\s*(\S+)", text, re.MULTILINE)
+    assert revs and all(re.fullmatch(r"[0-9a-f]{40}", rev) for rev in revs)

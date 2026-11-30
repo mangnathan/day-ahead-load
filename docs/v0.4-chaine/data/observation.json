@@ -1,0 +1,161 @@
+{
+ "periode": {
+  "premier_jour": "2026-11-25",
+  "dernier_jour": "2026-11-30"
+ },
+ "source": "API publique de GitHub : branche donnees/previsions et exécutions",
+ "previsions": [
+  {
+   "jour_livre": "2026-11-26",
+   "execution": "45614023473",
+   "depart_utc": "2026-11-25T12:28:04Z",
+   "fin_prevision_utc": "2026-11-25T12:30:24Z",
+   "duree_prevision_s": 140,
+   "marge_avant_midi_min": -90,
+   "statut": "en retard",
+   "calcul_de_secours": false,
+   "demi_heures": 48
+  },
+  {
+   "jour_livre": "2026-11-27",
+   "execution": "45803553174",
+   "depart_utc": "2026-11-26T10:40:42Z",
+   "fin_prevision_utc": "2026-11-26T10:41:15Z",
+   "duree_prevision_s": 33,
+   "marge_avant_midi_min": 19,
+   "statut": "à l'heure",
+   "calcul_de_secours": false,
+   "demi_heures": 48
+  },
+  {
+   "jour_livre": "2026-11-28",
+   "execution": "45994494692",
+   "depart_utc": "2026-11-27T11:56:10Z",
+   "fin_prevision_utc": "2026-11-27T11:57:23Z",
+   "duree_prevision_s": 73,
+   "marge_avant_midi_min": -57,
+   "statut": "en retard",
+   "calcul_de_secours": false,
+   "demi_heures": 48
+  },
+  {
+   "jour_livre": "2026-11-29",
+   "execution": "46148993413",
+   "depart_utc": "2026-11-28T13:18:55Z",
+   "fin_prevision_utc": "2026-11-28T13:19:26Z",
+   "duree_prevision_s": 31,
+   "marge_avant_midi_min": -139,
+   "statut": "en retard",
+   "calcul_de_secours": false,
+   "demi_heures": 48
+  },
+  {
+   "jour_livre": "2026-11-30",
+   "execution": "46246155050",
+   "depart_utc": "2026-11-29T09:11:22Z",
+   "fin_prevision_utc": "2026-11-29T09:12:44Z",
+   "duree_prevision_s": 82,
+   "marge_avant_midi_min": 107,
+   "statut": "à l'heure",
+   "calcul_de_secours": false,
+   "demi_heures": 48
+  },
+  {
+   "jour_livre": "2026-12-01",
+   "execution": "46402309452",
+   "depart_utc": "2026-11-30T10:41:09Z",
+   "fin_prevision_utc": "2026-11-30T10:42:24Z",
+   "duree_prevision_s": 75,
+   "marge_avant_midi_min": 18,
+   "statut": "à l'heure",
+   "calcul_de_secours": false,
+   "demi_heures": 48
+  }
+ ],
+ "absences": [],
+ "a_l_heure": 3,
+ "departs_planifies": {
+  "Prévision quotidienne": [
+   {
+    "jour": "2026-11-26",
+    "prevu_utc": "08:20",
+    "depart_utc": "2026-11-26T18:27:39Z",
+    "retard_h": 10.1
+   },
+   {
+    "jour": "2026-11-26",
+    "prevu_utc": "09:15",
+    "depart_utc": "2026-11-26T18:58:53Z",
+    "retard_h": 9.7
+   },
+   {
+    "jour": "2026-11-27",
+    "prevu_utc": "08:20",
+    "depart_utc": "2026-11-27T18:14:14Z",
+    "retard_h": 9.9
+   },
+   {
+    "jour": "2026-11-27",
+    "prevu_utc": "09:15",
+    "depart_utc": "2026-11-27T18:56:51Z",
+    "retard_h": 9.7
+   },
+   {
+    "jour": "2026-11-28",
+    "prevu_utc": "08:20",
+    "depart_utc": "2026-11-28T16:55:26Z",
+    "retard_h": 8.6
+   },
+   {
+    "jour": "2026-11-28",
+    "prevu_utc": "09:15",
+    "depart_utc": "2026-11-28T17:30:47Z",
+    "retard_h": 8.3
+   },
+   {
+    "jour": "2026-11-29",
+    "prevu_utc": "08:20",
+    "depart_utc": "2026-11-29T16:58:05Z",
+    "retard_h": 8.6
+   },
+   {
+    "jour": "2026-11-29",
+    "prevu_utc": "09:15",
+    "depart_utc": "2026-11-29T17:47:22Z",
+    "retard_h": 8.5
+   }
+  ],
+  "Disponibilité ECMWF": [
+   {
+    "jour": "2026-11-25",
+    "prevu_utc": "09:00",
+    "depart_utc": "2026-11-25T18:56:42Z",
+    "retard_h": 9.9
+   },
+   {
+    "jour": "2026-11-26",
+    "prevu_utc": "09:00",
+    "depart_utc": "2026-11-26T18:47:32Z",
+    "retard_h": 9.8
+   },
+   {
+    "jour": "2026-11-27",
+    "prevu_utc": "09:00",
+    "depart_utc": "2026-11-27T18:39:22Z",
+    "retard_h": 9.7
+   },
+   {
+    "jour": "2026-11-28",
+    "prevu_utc": "09:00",
+    "depart_utc": "2026-11-28T17:19:08Z",
+    "retard_h": 8.3
+   },
+   {
+    "jour": "2026-11-29",
+    "prevu_utc": "09:00",
+    "depart_utc": "2026-11-29T17:23:57Z",
+    "retard_h": 8.4
+   }
+  ]
+ }
+}

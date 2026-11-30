@@ -9,8 +9,11 @@
 *.pdf
 !docs/pdf/*.pdf
 
-# Secrets
+# Secrets : le fichier et ses variantes (.env.local, .env.production...), sauf le modèle
+# d'exemple, qui ne contient aucune valeur.
 .env
+.env.*
+!.env.example
 
 # Python
 __pycache__/

@@ -1,0 +1,131 @@
+\documentclass[11pt,a4paper]{article}
+
+\newcommand{\rapporttitre}{Chaîne quotidienne}
+\newcommand{\rapportversion}{v0.4}
+\input{../latex/preambule}
+\usepackage{needspace}
+\usepackage{etoolbox}
+% Laisse un peu plus d'espace entre les mots plutôt que de déborder.
+\setlength{\emergencystretch}{3em}
+% Un titre de section ne reste jamais seul en bas de page.
+\pretocmd{\section}{\needspace{10\baselineskip}}{}{}
+
+\begin{document}
+
+\pagedegarde{Prévoir chaque jour avant midi, et le prouver : une semaine d'observation}{30 novembre 2026}{Version 0.4, test fermé}
+
+\setcounter{tocdepth}{1}
+\tableofcontents
+\newpage
+
+\section*{Synthèse}
+\addcontentsline{toc}{section}{Synthèse}
+
+Un fournisseur d'électricité décide la veille, à midi, de l'énergie qu'il achète pour le lendemain. Les versions précédentes ont construit et mesuré sur des données passées la prévision de consommation, sa fourchette d'incertitude et la règle d'achat. La v0.4 les fait tourner pour de vrai : chaque jour, un programme prévoit le lendemain, publie le résultat et enregistre la preuve qu'il l'a fait avant la consommation. Ce rapport présente cette chaîne et sa première semaine de fonctionnement.
+
+\begin{itemize}
+  \item \textbf{Le calcul est fiable.} Du 25 au 30 novembre 2026, chacun des 6 jours a reçu sa prévision complète, sans absence ni erreur. Le calcul prend entre 31 secondes et 2 minutes 20.
+  \item \textbf{Le démarrage automatique ne tient pas l'heure.} La chaîne devait démarrer seule chaque matin. Le service qui l'exécute l'a lancée chaque jour avec 8 à 10 heures de retard, en fin d'après-midi. Toutes les prévisions ont donc été lancées à la main, et 3 sur 6 sont arrivées après midi.
+  \item \textbf{L'évaluation finale reste intacte.} La chaîne n'utilise aucune donnée de l'année réservée à l'évaluation finale du projet (la v1.0).
+\end{itemize}
+
+\aretenir{La chaîne sait produire en deux minutes une prévision dont l'heure est prouvée, mais pas encore démarrer seule à l'heure. Jusqu'à la version suivante (v0.5), une personne la lance chaque matin. Deux chantiers restent ouverts : un démarrage automatique fiable, et une preuve qui survive à la suppression des traces d'exécution par GitHub au bout de 90 jours.}
+
+\section{Ce que la chaîne doit faire}
+
+Chaque jour, avant midi, heure de Paris, la chaîne prévoit la consommation électrique nationale du lendemain pour chacune des 48 demi-heures. Pour chaque demi-heure, elle donne :
+
+\begin{itemize}
+  \item la \textbf{prévision centrale}, la valeur la plus probable, en mégawatts ;
+  \item une \textbf{fourchette d'incertitude}, sous la forme de cinq quantiles : le quantile 0,1, par exemple, est la valeur sous laquelle la consommation ne devrait tomber qu'une fois sur dix. Les intervalles à 80~\% et à 95~\% vont des quantiles 0,1 à 0,9 et 0,025 à 0,975 ;
+  \item le \textbf{volume à acheter}, pris dans cette fourchette au quantile $q$ choisi par la règle d'achat de la v0.3.
+\end{itemize}
+
+Elle n'utilise que ce qui est publié à midi la veille. D'une part, la prévision météo du centre européen ECMWF lancée à minuit (temps universel) la veille et les jours précédents, lue par le service gratuit Open-Meteo. D'autre part, le niveau moyen de consommation des 52 dernières semaines déjà validées par RTE. Le résultat est publié dans un espace séparé du dépôt GitHub du projet, la branche \nolinkurl{donnees/previsions}, où seule la chaîne écrit. Chaque fichier porte la mention « prévisions produites par ce projet, pas des données RTE ».
+
+Les règles ont été écrites et enregistrées dans le journal des choix avant d'écrire le code (entrées 27, 28 et 29), et les décisions sont reprises dans la note de décision ADR 0006.
+
+\section{Ne pas toucher à l'évaluation finale}
+
+L'année du 1er septembre 2025 au 31 août 2026 est réservée au test de la v1.0 : elle ne sera regardée qu'une fois, à la fin, pour juger le projet sur des données jamais utilisées. La chaîne tourne donc avec trois éléments \textbf{figés} à la fin de la période de mise au point, qui ne lisent aucune consommation de cette année :
+
+\begin{itemize}
+  \item le \textbf{modèle de prévision}, de même réglage que celui choisi en v0.1, entraîné sur les données du 1er janvier 2017 au 31 août 2025 ;
+  \item la \textbf{fourchette}, tirée des erreurs passées du modèle sur les 12 derniers mois de la mise au point ;
+  \item le \textbf{quantile d'achat} $q = 0{,}4616$ de la v0.3, signalé dans chaque fichier comme « règle de la v0.3, non validée ».
+\end{itemize}
+
+Chacun est identifié par son empreinte : une signature calculée sur le contenu du fichier, qui change si un seul octet change. Refabriqués à partir des mêmes données, ils redonnent exactement les mêmes empreintes. Un test automatique remplace toutes les consommations de l'année réservée par des valeurs absurdes : les trois éléments restent identiques, ce qui prouve qu'ils ne les lisent pas. La seule information de cette année qui entre dans la chaîne est le niveau moyen des 52 dernières semaines, et elle n'est jamais comparée à une prévision.
+
+\section{La preuve qu'une prévision précède la consommation}
+
+Une prévision n'a de valeur que si l'on peut prouver qu'elle a été faite avant de connaître la consommation. La date d'un enregistrement dans l'historique du code (un commit) se règle à la main : elle ne prouve rien. La preuve vient donc de GitHub, un tiers.
+
+La chaîne tourne sur GitHub Actions, le service de GitHub qui exécute des tâches automatiques. Chaque exécution reçoit de GitHub un identifiant et des heures de début et de fin que le projet ne peut pas modifier. Chaque fichier de prévision enregistre ces informations, ainsi que l'empreinte de son contenu, aussi écrite dans le journal de l'exécution tenu par GitHub. Une prévision terminée après midi, heure de Paris, la veille, porte le statut « en retard ». Une prévision n'est jamais réécrite : la première l'emporte.
+
+\section{Le niveau des 52 dernières semaines}
+
+Le modèle a besoin du niveau récent de la consommation, la moyenne des 52 dernières semaines. Il se calcule sur la consommation \textbf{consolidée}, c'est-à-dire validée par RTE après coup, que diffuse la plateforme de données ouvertes ODRÉ. La règle du projet, dite M+3, suppose que la consommation d'un mois est consolidée et publiée au début du troisième mois qui suit. En pratique, ODRÉ publie plus tard : le 30 novembre 2026, la consommation consolidée s'arrête encore au 31 août 2026, alors que la règle attendait septembre pour les décisions de décembre.
+
+Deux règles, écrites avant tout calcul, encadrent ce retard :
+
+\begin{itemize}
+  \item le niveau est recalculé quatre fois par mois, sans jamais changer une valeur déjà publiée ni compléter après coup une décision passée (entrée 28) ;
+  \item si les 52 semaines attendues ne sont pas toutes publiées, le niveau se calcule sur les 52 semaines qui finissent au dernier mois publié. La règle utilisée est écrite à côté de chaque niveau et dans chaque prévision (entrée 29).
+\end{itemize}
+
+Les 31 niveaux de décembre utilisent ce repli : 51\,026,9~MW, la même valeur qu'en novembre, puisque leur période de calcul est la même. Sans ce repli, la chaîne n'aurait produit aucune prévision en décembre.
+
+\section{La semaine d'observation}
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\linewidth}{Yrrl}
+\toprule
+\textbf{Jour prévu} & \textbf{Fin du calcul (heure de Paris)} & \textbf{Marge avant midi} & \textbf{Statut} \\
+\midrule
+26/11 & 25/11, 13~h~30 & $-90$~min & en retard (premier essai) \\
+27/11 & 26/11, 11~h~41 & $+19$~min & à l'heure \\
+28/11 & 27/11, 12~h~57 & $-57$~min & en retard \\
+29/11 & 28/11, 14~h~19 & $-139$~min & en retard \\
+30/11 & 29/11, 10~h~13 & $+107$~min & à l'heure \\
+01/12 & 30/11, 11~h~42 & $+18$~min & à l'heure \\
+\bottomrule
+\end{tabularx}
+\caption{Prévisions publiées, toutes lancées à la main. Heures lues sur GitHub par \nolinkurl{scripts/pipeline/observation_summary.py}.}
+\end{table}
+
+Chaque prévision contient ses 48 demi-heures. Il n'y a eu aucune absence, aucune erreur, et la chaîne n'a jamais eu besoin de son \textbf{calcul de secours}, qui prend, pour chaque heure, la prévision météo antérieure la plus récente quand celle de la veille n'est pas encore disponible. La toute première exécution, le 25 novembre, avait été arrêtée au bout de 20 minutes par des réponses trop lentes d'Open-Meteo. Le jour même, la chaîne a reçu des délais d'attente courts, une durée maximale de 10 minutes au-delà de laquelle elle enregistre une absence motivée, et une alerte en cas d'arrêt.
+
+\textbf{Le démarrage automatique n'a jamais servi.} La chaîne devait démarrer seule à 9~h~20 et à 10~h~15, heure de Paris. Les 8 démarrages programmés de la semaine sont partis avec 8,3 à 10,1 heures de retard, entre 17~h~55 et 19~h~58, et n'ont rien fait, puisque la prévision existait déjà. La mesure quotidienne de l'heure de publication des prévisions météo, programmée de la même façon, a subi le même retard, de 8,3 à 9,9 heures sur 5 démarrages. La documentation de GitHub prévient que ces démarrages programmés peuvent être retardés quand le service est chargé, voire abandonnés. Sur ce projet, le retard a été systématique.
+
+\section{Le choix du déclencheur}
+
+Trois solutions gratuites pour démarrer la chaîne à l'heure ont été vérifiées sur leurs documentations officielles, puis écartées pour la v0.4 :
+
+\begin{itemize}
+  \item \textbf{Un service externe gratuit} qui lancerait la chaîne chaque matin. Il faudrait lui confier une clé d'accès au dépôt GitHub. Le service étudié (cron-job.org) demande, dans ses propres conditions d'utilisation, de ne pas lui confier de clé secrète, et son exploitant n'est pas identifié. Surtout, la clé la plus limitée qui permette de lancer la chaîne permet aussi de supprimer les exécutions passées, c'est-à-dire la preuve.
+  \item \textbf{Une tâche programmée sur un ordinateur personnel} : il faudrait qu'il soit allumé chaque matin avant 10~h, ce qui n'est pas le cas.
+  \item \textbf{Davantage de démarrages programmés sur GitHub} : le retard mesuré touche tous les démarrages de la même façon.
+\end{itemize}
+
+La chaîne est donc lancée à la main chaque matin, avant 11~h, jusqu'à la v0.5. Tout le reste est automatique : le calcul, la preuve et la publication.
+
+\section{Sécurité}
+
+Un audit du 25 novembre 2026 n'a trouvé aucun secret dans l'historique du code. La clé qui permet d'écrire dans le dépôt n'est confiée qu'aux étapes qui en ont besoin, celles qui lisent les heures enregistrées par GitHub ou qui publient le résultat, jamais à celles qui téléchargent ou traitent des données venues de l'extérieur. Une donnée piégée ne pourrait donc pas s'en servir. Au moment de publier, la chaîne désactive les scripts que Git exécute automatiquement (les \emph{hooks}), au cas où une étape précédente en aurait déposé. Les outils externes sont désignés par l'empreinte exacte de leur version, et non par un nom de version qui pourrait être déplacé. Un test automatique vérifie toutes ces règles à chaque modification du code.
+
+\section{Limites et points ouverts}
+
+\begin{itemize}
+  \item \textbf{Le démarrage automatique} : une solution fiable et gratuite reste à trouver en v0.5. Une exécution sur AWS, le service d'informatique en ligne d'Amazon, n'est envisageable que si son offre gratuite ne demande pas de carte bancaire, ce qui reste à vérifier.
+  \item \textbf{La conservation de la preuve} : depuis le 1er octobre 2026, GitHub supprime les exécutions d'un dépôt public après 90 jours au plus, avec leurs heures. Or les prévisions ne pourront être évaluées qu'à la publication de la consommation consolidée, plusieurs mois plus tard. Il faut donc archiver la preuve autrement, par exemple en faisant horodater l'empreinte de chaque prévision par un service indépendant, avant le 23 février 2027, date de suppression de la première exécution.
+  \item \textbf{Le niveau de repli} finit un mois plus tôt que celui avec lequel le modèle a été mis au point. L'écart attendu est faible, mais il n'a pas été mesuré.
+  \item \textbf{Les limites héritées des versions précédentes} : la fourchette vient de modèles un peu plus anciens que le modèle figé ; $q$ reste une règle non validée ; la prévision dérive avec les saisons, de $+1\,017$~MW en moyenne en mars 2025 à $-1\,140$~MW en juillet, et cette dérive relevée en v0.3 n'est pas corrigée.
+\end{itemize}
+
+\section{Suite}
+
+La v0.5 cherchera un démarrage automatique fiable et une preuve durable, toujours sans dépense. La v1.0 ouvrira une seule fois l'année réservée au test et jugera les critères de réussite fixés au cadrage du projet. En parallèle, les prévisions archivées par la chaîne depuis le 26 novembre 2026 forment un test en conditions réelles, évalué mois par mois dès la publication de la consommation consolidée. Le détail des choix est dans le journal des choix et l'ADR 0006 ; les chiffres de ce rapport sont dans \nolinkurl{docs/v0.4-chaine/data}.
+
+\end{document}

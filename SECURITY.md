@@ -17,9 +17,9 @@ Le projet n'a ni site web, ni comptes d'utilisateurs, ni base de données. Les s
 ## Mesures en place
 
 - Le jeton ENTSO-E n'est lu que dans `.env`, qui n'est jamais versionné. Il est masqué dans les messages d'erreur, et un test vérifie qu'il n'apparaît dans aucune sortie ni aucun fichier.
-- Les actions GitHub sont référencées par l'empreinte de leur commit, jamais par une étiquette qui pourrait être déplacée.
-- Chaque workflow ne reçoit que les droits dont il a besoin. Le jeton d'écriture n'est jamais gardé dans la copie du dépôt : seule l'étape qui pousse sur la branche de données le reçoit, pas celles qui téléchargent des données externes.
-- Aucune valeur venue de l'extérieur n'est insérée directement dans un script shell, et aucun workflow ne donne de droits d'écriture à du code venu d'un fork.
+- Les actions GitHub et les dépôts de pre-commit sont référencés par l'empreinte de leur commit, jamais par une étiquette qui pourrait être déplacée.
+- Chaque workflow ne reçoit que les droits dont il a besoin. Le jeton d'écriture n'est jamais gardé dans la copie du dépôt : seules les étapes qui lisent les heures de GitHub ou poussent sur la branche de données le reçoivent, pas celles qui téléchargent ou traitent des données externes. La poussée ignore tout hook ou moniteur de fichiers que ces étapes auraient pu déposer.
+- Aucune valeur venue de l'extérieur, ni aucune sortie d'une étape, n'est insérée directement dans un script shell, et aucun workflow ne donne de droits d'écriture à du code venu d'un fork.
 - Les dépendances sont verrouillées par `uv.lock`, et la CI refuse un fichier de verrouillage désynchronisé.
 - Le XML téléchargé est refusé s'il contient des déclarations de document ou d'entités.
 - Les règles de sécurité de ruff (bandit) sont actives.
