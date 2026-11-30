@@ -51,7 +51,7 @@ La v0.4 garde donc un **déclenchement à la main** chaque matin, avant 11 h. Le
 ## Conséquences
 
 - La chaîne produit une prévision vérifiable chaque jour, à condition qu'une personne la lance. La part de prévisions à l'heure dépend de cette personne, pas du calcul.
-- Les prévisions publiées à partir du 01/09/2026 forment le test prospectif : leurs erreurs seront calculées à la publication de leur consolidé, sans jamais toucher la période de test.
+- Les prévisions archivées par la chaîne, à partir du jour livré du 26/11/2026, forment le test prospectif : leurs erreurs seront calculées à la publication de leur consolidé, sans jamais toucher la période de test.
 - Les prévisions de décembre 2026 utilisent un niveau de repli, repérable par sa règle dans chaque fichier.
 
 ## Points ouverts

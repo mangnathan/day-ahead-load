@@ -1,0 +1,114 @@
+\documentclass[11pt,a4paper]{article}
+
+\newcommand{\rapporttitre}{Chaîne quotidienne}
+\newcommand{\rapportversion}{v0.4}
+\input{../latex/preambule}
+\usepackage{needspace}
+\usepackage{etoolbox}
+% Laisse un peu plus d'espace entre les mots plutôt que de déborder.
+\setlength{\emergencystretch}{3em}
+% Un titre de section ne reste jamais seul en bas de page.
+\pretocmd{\section}{\needspace{10\baselineskip}}{}{}
+
+\begin{document}
+
+\pagedegarde{Prévoir chaque jour avant midi, et le prouver : une semaine d'observation}{30 novembre 2026}{Version 0.4, test fermé}
+
+\setcounter{tocdepth}{1}
+\tableofcontents
+\newpage
+
+\section*{Synthèse}
+\addcontentsline{toc}{section}{Synthèse}
+
+Un fournisseur décide la veille, à midi, de l'énergie qu'il achète pour le lendemain. Les versions précédentes ont mesuré la prévision, sa fourchette et la décision d'achat sur des données passées. La v0.4 construit la chaîne qui produit chaque jour la prévision du lendemain, avec la preuve qu'elle a été écrite avant la consommation, puis l'observe pendant une semaine.
+
+\begin{itemize}
+  \item \textbf{Le calcul est fiable.} Du 25 au 30 novembre 2026, 6 jours livrés sur 6 ont reçu leur prévision complète, sans absence, sans échec et sans calcul de secours. Le calcul prend de 31 à 140 secondes.
+  \item \textbf{Le déclenchement planifié de GitHub ne tient pas l'échéance.} Les départs prévus le matin ont tous démarré entre 8,3 et 10,1 heures en retard, en fin d'après-midi. Toutes les prévisions ont été lancées à la main, et 3 sur 6 sont arrivées après midi.
+  \item \textbf{Le test reste fermé.} La chaîne utilise un modèle, une fourchette et un quantile d'achat figés à la fin de la validation, qui ne lisent aucune consommation de la période de test.
+\end{itemize}
+
+\aretenir{La chaîne sait produire une prévision vérifiable en deux minutes, mais pas encore se déclencher seule à l'heure. Jusqu'à la v0.5, une personne la lance chaque matin. Deux problèmes restent à résoudre : un déclencheur fiable, et une preuve qui survive à la suppression des exécutions par GitHub au bout de 90 jours.}
+
+\section{Ce que la chaîne doit faire}
+
+Chaque jour, avant midi, heure de Paris, la chaîne prévoit les 48 demi-heures du lendemain : la prévision centrale, cinq quantiles de la fourchette (0,025, 0,1, 0,5, 0,9 et 0,975) et le volume à acheter au quantile $q$. Elle n'utilise que ce qui est publié à midi la veille : le calcul météo ECMWF de 00~UTC de la veille et des jours précédents, et le niveau de consommation des 52 dernières semaines. Elle publie le résultat sur une branche de données du dépôt, avec l'étiquette « prévisions produites par ce projet, pas des données RTE ».
+
+Les règles ont été écrites dans le journal des choix avant le code (entrées 27, 28 et 29), et les décisions sont reprises dans l'ADR 0006.
+
+\section{Ne pas ouvrir le test}
+
+La période du 1er septembre 2025 au 31 août 2026 est réservée au test de la v1.0, qu'on n'ouvrira qu'une fois. La chaîne tourne donc avec trois éléments figés à la fin de la validation :
+
+\begin{itemize}
+  \item le \textbf{modèle}, de même configuration que celui de la v0.1, entraîné du 1er janvier 2017 au 31 août 2025 ;
+  \item la \textbf{fourchette}, tirée des erreurs de la procédure mensuelle de la v0.2 sur les 12 derniers mois de la validation ;
+  \item le \textbf{quantile d'achat} $q = 0{,}4616$ de la v0.3, avec l'étiquette « règle de la v0.3, non validée ».
+\end{itemize}
+
+Leurs empreintes et le commit qui les a fabriqués sont enregistrés, et ils sont refabriqués à l'identique, octet par octet. Un test remplace toutes les consommations de la période de test par des valeurs absurdes : les trois éléments restent identiques. Le niveau des 52 semaines est le seul chemin par lequel une consommation du test entre dans la chaîne, et elle n'y est jamais comparée à une prévision. Les fonctions qui calculent une erreur refusent d'ailleurs tout jour de la période de test.
+
+\section{La preuve qu'une prévision précède la consommation}
+
+La date d'un commit Git se règle à la main : elle ne prouve rien. La preuve vient de GitHub. Chaque fichier de prévision enregistre l'identifiant de l'exécution, son heure de départ et l'heure de fin de l'étape de prévision, lues par l'API de GitHub, ainsi que l'empreinte du contenu de la prévision, aussi écrite dans le journal de l'exécution. Une prévision terminée après midi, heure de Paris, la veille, porte le statut « en retard ». Une prévision n'est jamais réécrite : la première l'emporte.
+
+\section{Le niveau des 52 semaines}
+
+Le niveau est la moyenne de la consommation consolidée des 52 dernières semaines, publiée à midi la veille. La règle du cadrage suppose le consolidé du mois M publié au début du mois M+3. En pratique, ODRÉ publie plus tard : le 30 novembre 2026, le consolidé s'arrête encore au 31 août 2026, alors que la règle attend septembre pour les décisions de décembre.
+
+Deux règles, écrites avant tout calcul, encadrent ce retard. Le niveau est recalculé quatre fois par mois, sans jamais changer une valeur publiée ni rattraper une décision passée (entrée 28). Si la fenêtre attendue est incomplète, il se calcule sur les 52 semaines arrêtées au dernier mois consolidé publié, et la règle utilisée est écrite avec chaque niveau et chaque prévision (entrée 29). Les 31 niveaux de décembre sont ainsi des niveaux de repli : 51\,026,9~MW, comme ceux de novembre, puisque leur fenêtre est la même. Sans ce repli, la chaîne n'aurait produit aucune prévision en décembre.
+
+\section{La semaine d'observation}
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\linewidth}{Yrrl}
+\toprule
+\textbf{Jour livré} & \textbf{Fin du calcul (heure de Paris)} & \textbf{Marge avant midi} & \textbf{Statut} \\
+\midrule
+26/11 & 25/11, 13~h~30 & $-90$~min & en retard (premier essai) \\
+27/11 & 26/11, 11~h~41 & $+19$~min & à l'heure \\
+28/11 & 27/11, 12~h~57 & $-57$~min & en retard \\
+29/11 & 28/11, 14~h~19 & $-139$~min & en retard \\
+30/11 & 29/11, 10~h~13 & $+107$~min & à l'heure \\
+01/12 & 30/11, 11~h~42 & $+18$~min & à l'heure \\
+\bottomrule
+\end{tabularx}
+\caption{Prévisions publiées, toutes lancées à la main. Chiffres lus sur GitHub par \nolinkurl{scripts/pipeline/observation_summary.py}.}
+\end{table}
+
+Chaque prévision contient ses 48 demi-heures. Aucune absence, aucun échec, aucun calcul de secours. La toute première exécution, le 25 novembre, avait été annulée au bout de 20 minutes, bloquée par des appels lents vers Open-Meteo ; des délais courts, un budget de temps et une alerte sur annulation l'ont corrigé le jour même.
+
+\textbf{Les départs planifiés n'ont jamais servi.} La chaîne devait partir seule à 8~h~20 et 9~h~15~UTC. Les 8 départs planifiés de la semaine ont démarré entre 8,3 et 10,1 heures plus tard, de 17~h~55 à 19~h~58, heure de Paris, et n'ont rien fait, puisque la prévision existait déjà. La mesure quotidienne de la disponibilité du calcul ECMWF a subi le même retard, de 8,3 à 9,9 heures sur 5 départs. La documentation de GitHub prévient que ces départs peuvent être retardés en période de forte charge, voire abandonnés : sur ce dépôt, le retard a été systématique.
+
+\section{Le choix du déclencheur}
+
+Trois solutions gratuites ont été vérifiées, puis écartées pour la v0.4 :
+
+\begin{itemize}
+  \item \textbf{Un service externe} qui lance la chaîne par l'API de GitHub. Le service étudié (cron-job.org) demande dans ses propres conditions de ne pas lui confier de secret, et son exploitant n'est pas identifié. Surtout, le jeton le plus limité qui permette de lancer la chaîne permet aussi de supprimer des exécutions et leurs journaux, c'est-à-dire la preuve.
+  \item \textbf{Une tâche planifiée sur un ordinateur personnel} : il faudrait qu'il soit allumé chaque matin avant 10~h, ce qui n'est pas le cas.
+  \item \textbf{Plus de départs planifiés sur GitHub} : le retard mesuré touche tous les départs de la même façon.
+\end{itemize}
+
+La chaîne est donc lancée à la main chaque matin, avant 11~h, jusqu'à la v0.5. Le calcul, la preuve et la publication restent automatiques.
+
+\section{Sécurité}
+
+Un audit du 25 novembre 2026 n'a trouvé aucun secret dans l'historique du dépôt. Le jeton d'écriture de GitHub n'est plus gardé dans la copie du dépôt : seules les étapes qui lisent les heures de GitHub ou poussent sur la branche de données le reçoivent, jamais celles qui téléchargent ou traitent des données externes. La poussée ignore les hooks de Git qu'une étape précédente aurait pu déposer. Les outils externes sont référencés par l'empreinte de leur commit, et un test vérifie ces règles à chaque modification.
+
+\section{Limites et points ouverts}
+
+\begin{itemize}
+  \item \textbf{Le déclencheur} : une exécution automatique et fiable, à étudier en v0.5. Une exécution sur AWS en offre gratuite n'est envisageable que si le compte peut être créé sans carte bancaire, ce qui reste à vérifier.
+  \item \textbf{La conservation de la preuve} : depuis le 1er octobre 2026, GitHub supprime les exécutions d'un dépôt public après 90 jours au plus, et pas seulement leurs journaux. Les heures enregistrées par GitHub ne seront donc plus vérifiables quand le consolidé permettra d'évaluer les prévisions. Il faut archiver la preuve par un moyen durable, par exemple un horodatage indépendant de l'empreinte de chaque prévision, avant le 23 février 2027, date d'expiration de la première exécution.
+  \item \textbf{Le niveau de repli} finit un mois plus tôt que celui avec lequel le modèle a été validé ; l'écart n'a pas été mesuré.
+  \item \textbf{Les limites héritées} : la fourchette vient de modèles plus anciens que le modèle figé, $q$ reste une règle non validée, et la dérive saisonnière du biais relevée en v0.3 n'est pas corrigée.
+\end{itemize}
+
+\section{Suite}
+
+La v0.5 cherche un déclencheur automatique fiable et une preuve durable, toujours sans dépense. La v1.0 ouvrira une seule fois la période de test et jugera les critères fixés au cadrage. Les prévisions archivées par la chaîne, à partir du jour livré du 26 novembre 2026, forment le test prospectif, évalué mois par mois à la publication du consolidé. Le détail des choix est dans le journal des choix et l'ADR 0006 ; les chiffres de ce rapport sont dans \nolinkurl{docs/v0.4-chaine/data}.
+
+\end{document}
