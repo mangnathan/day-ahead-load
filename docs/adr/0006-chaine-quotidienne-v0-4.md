@@ -1,6 +1,6 @@
 # ADR 0006 : chaîne quotidienne de la v0.4
 
-- Statut : proposé
+- Statut : accepté le 30/11/2026, après relecture du rapport de la v0.4
 - Date : 30 novembre 2026
 - Version : v0.4
 
