@@ -127,13 +127,18 @@ def load_runs(folder: Path, days: list[date]) -> dict[date, pd.DataFrame]:
     return runs
 
 
-def load_level(folder: Path, day: date) -> float | None:
+def load_level(folder: Path, day: date) -> tuple[float | None, str | None]:
+    """Niveau du jour livré et la règle qui l'a donné ; les fichiers antérieurs à l'entrée 29
+    n'ont pas de champ « regles » : leurs niveaux viennent tous de la règle M+3."""
     month = (day - timedelta(days=1)).strftime("%Y-%m")
     path = folder / f"{month}.json"
     if not path.exists():
-        return None
-    value = json.loads(path.read_text(encoding="utf-8"))["niveaux"].get(str(day))
-    return None if value is None else float(value)
+        return None, None
+    body = json.loads(path.read_text(encoding="utf-8"))
+    value = body["niveaux"].get(str(day))
+    if value is None:
+        return None, None
+    return float(value), body.get("regles", {}).get(str(day), daily.LEVEL_RULE_M3)
 
 
 def load_artefacts() -> tuple[str, dict[str, dict[str, float]], dict[str, Any]]:
@@ -220,9 +225,8 @@ def main() -> int:
         print(f"{downloader.calls} appels à Open-Meteo")
 
     days = [day - timedelta(days=k) for k in range(daily.RUN_DAYS_BACK, 0, -1)]
-    inputs = daily.Inputs(
-        day, daily.runs_frame(load_runs(meteo, days)), load_level(root / "niveau", day)
-    )
+    level, level_rule = load_level(root / "niveau", day)
+    inputs = daily.Inputs(day, daily.runs_frame(load_runs(meteo, days)), level, level_rule)
     model_text, offsets, artefacts = load_artefacts()
     result = daily.forecast(inputs, model_text, offsets)
     execution = {

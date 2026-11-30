@@ -711,3 +711,20 @@ La règle M+3 suppose le consolidé du mois M publié le 1er du mois M+3. Or le 
 - un niveau vide n'est rempli que si la décision de son jour livré (midi la veille) est encore à venir. Un jour passé sans niveau reste sans prévision : il n'est jamais rattrapé après coup.
 
 Un test vérifie ces deux limites.
+
+## 29. Repli du niveau quand le consolidé n'est pas publié à temps — 30/11/2026, avant tout calcul
+
+Comparaisons sur la validation : 13, inchangé.
+
+**Constat.** Le 30/11/2026, l'export consolidé d'ODRÉ s'arrête toujours au 31/08/2026 (vérifié sur l'API d'ODRÉ) : septembre n'existe qu'en données temps réel. La règle M+3 suppose le consolidé de septembre publié pour les décisions de décembre. Les 31 niveaux de décembre sont donc vides, et avec l'entrée 28 seule, la chaîne n'émettrait aucune prévision tant que septembre n'est pas publié, à une date que rien n'annonce.
+
+**Règle, pour la chaîne quotidienne seulement :**
+
+- le niveau reste celui de la règle M+3 chaque fois que sa fenêtre de 52 semaines est complète ;
+- sinon, **repli** : les 52 semaines qui finissent à la fin du dernier mois entièrement couvert par le consolidé téléchargé, sans jamais finir après la fin prévue par la règle M+3, avec le même seuil de complétude (99 % des demi-heures) ;
+- le téléchargement a lieu avant la décision : le repli n'utilise que des données publiées à midi la veille. Aucune donnée temps réel n'entre dans le niveau ;
+- chaque niveau de repli est noté dans le fichier du mois, avec la fin de sa fenêtre, et chaque prévision publie la règle qui a donné son niveau ;
+- l'entrée 28 s'applique toujours : une valeur publiée ne change jamais, et un niveau n'est rempli que pour une décision encore à venir. Quand septembre sera publié, seuls les niveaux encore vides prendront la valeur de la règle M+3 ;
+- le modèle figé, la fourchette, q et la table d'entraînement ne changent pas.
+
+**Limite.** Un niveau de repli finit un mois plus tôt que celui avec lequel le modèle a été validé. L'écart attendu est faible, puisque c'est une moyenne sur 52 semaines décalée d'un mois, mais il n'a pas été mesuré sur la validation. Les prévisions concernées sont repérables par leur règle, pour l'évaluation prospective.

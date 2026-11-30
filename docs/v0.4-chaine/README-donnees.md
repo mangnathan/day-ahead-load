@@ -13,10 +13,10 @@ Cette branche est écrite par les workflows « Prévision quotidienne » et « N
 
 | Chemin | Contenu |
 |---|---|
-| `previsions/AAAA-MM-JJ.json` | La prévision du jour livré : pour chaque demi-heure, la prévision centrale, les quantiles 0,025, 0,1, 0,5, 0,9 et 0,975 et le volume au quantile q, en MW. Le fichier donne aussi les calculs météo utilisés, le niveau des 52 semaines, les empreintes du modèle et de la fourchette, et les champs de l'exécution. |
+| `previsions/AAAA-MM-JJ.json` | La prévision du jour livré : pour chaque demi-heure, la prévision centrale, les quantiles 0,025, 0,1, 0,5, 0,9 et 0,975 et le volume au quantile q, en MW. Le fichier donne aussi les calculs météo utilisés, le niveau des 52 semaines et la règle qui l'a donné, les empreintes du modèle et de la fourchette, et les champs de l'exécution. |
 | `absences/AAAA-MM-JJ.json` | Un jour sans prévision, avec sa cause (une entrée manquait). |
 | `meteo/run-AAAA-MM-JJ.csv` | L'indice national horaire du calcul ECMWF de 00 UTC de ce jour : température, nébulosité, vent et rayonnement, moyennes des 12 points du projet pondérées par la consommation régionale. |
-| `niveau/AAAA-MM.json` | Le niveau des 52 semaines (une moyenne de consommation consolidée) de chaque jour livré dont la décision tombe dans ce mois. |
+| `niveau/AAAA-MM.json` | Le niveau des 52 semaines (une moyenne de consommation consolidée) de chaque jour livré dont la décision tombe dans ce mois, avec la règle qui l'a donné : la règle M+3, ou, si le consolidé attendu n'est pas encore publié, un repli sur les 52 semaines arrêtées au dernier mois consolidé publié. |
 
 ## Preuve qu'une prévision précède la consommation
 

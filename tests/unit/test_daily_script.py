@@ -138,6 +138,23 @@ def test_an_exhausted_time_budget_gives_an_absence_not_a_hang(
     assert (root / "meteo" / f"run-{DAY - timedelta(days=1)}.csv").exists()
 
 
+def test_the_forecast_publishes_the_rule_of_its_level(
+    script: tuple[ModuleType, Path, list[date]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module, root, _ = script
+    monkeypatch.setattr(module, "deposit_time", lambda d: NOW - timedelta(hours=3))
+    assert run(module, root, "premier", monkeypatch) == 0
+    content = json.loads((root / "previsions" / f"{DAY}.json").read_text(encoding="utf-8"))
+    assert content["contenu"]["regle_du_niveau"] == daily.LEVEL_RULE_M3  # fichier sans règles
+
+    level = root / "niveau" / "2026-11.json"
+    level.write_text(
+        json.dumps({"niveaux": {str(DAY): 52_000.0}, "regles": {str(DAY): "repli : test"}}),
+        encoding="utf-8",
+    )
+    assert module.load_level(root / "niveau", DAY) == (52_000.0, "repli : test")
+
+
 def test_the_daily_script_uses_short_delays() -> None:
     module = load_script()
     assert module.FETCH_TIMEOUT_S <= 20 and module.RETRY_WAIT_S <= 30

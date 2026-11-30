@@ -156,3 +156,55 @@ def test_levels_are_filled_only_for_decisions_still_to_come() -> None:
     assert out["2026-12-05"] is None  # décision passée : jamais rattrapée
     assert out["2026-12-08"] == 51_000.0  # valeur publiée : inchangée
     assert out["2026-12-15"] == 52_500.0 and out["2026-12-20"] == 52_600.0
+
+
+def consolidated(last_utc: str, hole: tuple[str, str] | None = None) -> pd.Series:
+    """Consolidé fictif du 01/06/2025 à `last_utc` ; la valeur repère le mois (en MW)."""
+    stamps = pd.date_range("2025-05-31T22:00Z", last_utc, freq="30min")
+    paris = stamps.tz_convert("Europe/Paris")
+    series = pd.Series(50_000.0 + 10.0 * paris.month.to_numpy(), index=stamps)
+    if hole is not None:
+        series = series[(stamps < pd.Timestamp(hole[0])) | (stamps >= pd.Timestamp(hole[1]))]
+    return series
+
+
+def test_consolidated_end_is_the_end_of_the_last_complete_month() -> None:
+    paris = "Europe/Paris"
+    assert daily.consolidated_end(consolidated("2026-08-31T21:30Z")) == pd.Timestamp(
+        "2026-09-01", tz=paris
+    )
+    assert daily.consolidated_end(consolidated("2026-08-15T10:00Z")) == pd.Timestamp(
+        "2026-08-01", tz=paris
+    )
+
+
+def test_level_falls_back_when_the_consolidated_month_is_late() -> None:
+    target = consolidated("2026-08-31T21:30Z")  # septembre pas encore publié
+    levels, rules = daily.levels_with_fallback(target, [date(2026, 11, 20), date(2026, 12, 5)])
+    assert rules["2026-11-20"] == daily.LEVEL_RULE_M3
+    assert "repli" in rules["2026-12-05"] and "31/08/2026" in rules["2026-12-05"]
+    # Fenêtre de repli = celle des décisions de novembre : 52 semaines arrêtées au 31/08.
+    assert levels["2026-12-05"] == levels["2026-11-20"]
+
+
+def test_no_fallback_once_the_month_is_published() -> None:
+    target = consolidated("2026-09-30T21:30Z")
+    levels, rules = daily.levels_with_fallback(target, [date(2026, 12, 5)])
+    assert rules["2026-12-05"] == daily.LEVEL_RULE_M3
+    assert levels["2026-12-05"] is not None
+
+
+def test_fallback_never_uses_a_window_later_than_the_m3_rule() -> None:
+    # Un trou dans la fenêtre M+3 de novembre ; octobre est publié, mais le repli ne finit
+    # jamais après la fin M+3 : pas de niveau plutôt qu'une fenêtre trop récente.
+    target = consolidated("2026-10-31T22:30Z", hole=("2026-03-01T00:00Z", "2026-04-01T00:00Z"))
+    levels, rules = daily.levels_with_fallback(target, [date(2026, 11, 20)])
+    assert levels["2026-11-20"] is None and "2026-11-20" not in rules
+
+
+def test_rules_of_published_levels_never_change() -> None:
+    previous_levels = {"2026-12-02": None, "2026-12-03": 51_000.0}
+    merged = {"2026-12-02": 51_100.0, "2026-12-03": 51_000.0}
+    computed = {"2026-12-02": "repli : x", "2026-12-03": "repli : y"}
+    rules = daily.merge_rules(previous_levels, {}, merged, computed)
+    assert rules == {"2026-12-02": "repli : x"}  # le niveau déjà publié garde la règle M+3
