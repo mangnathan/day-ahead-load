@@ -4,16 +4,27 @@ Les évolutions notables du projet sont notées ici, selon le format [Keep a Cha
 
 ## [Non publié]
 
+## [v0.4] — 2026-11-30
+
+Chaîne quotidienne, observée du 25 au 30/11/2026, test fermé (ADR 0006). Calcul fiable, 6 jours livrés sur 6 ; les départs planifiés de GitHub arrivent 8 à 10 heures trop tard, la chaîne est donc lancée à la main jusqu'à la v0.5.
+
 ### Ajouté
 - Chaîne quotidienne de la v0.4 : un workflow prévoit chaque jour, avant midi heure de Paris la veille, les demi-heures du lendemain (prévision centrale, cinq quantiles, volume au quantile q étiqueté « règle de la v0.3, non validée ») et les écrit sur la branche `donnees/previsions`, avec l'identifiant de l'exécution, les heures enregistrées par GitHub, le statut « à l'heure » ou « en retard » et l'empreinte sha256 du contenu. Deux départs par jour, calcul de secours, une seule prévision par jour livré, absence motivée si une entrée manque, un seul ticket d'alerte à la fois.
 - Artefacts figés à la fin de la validation (modèle entraîné jusqu'au 31/08/2025, fourchette tirée des 12 derniers mois de résidus de la validation), avec leurs empreintes et le commit qui les a fabriqués ; refabriqués à l'identique octet par octet.
 - Garde du test : aucune erreur sur la période de test ne peut être calculée avant la v1.0 ; un test vérifie qu'empoisonner les consommations du test ne change ni le modèle figé, ni la fourchette, ni q, et que le niveau des 52 semaines est le seul chemin d'une consommation du test.
 - Niveau mensuel des 52 semaines, publié comme une moyenne, recalculé les 2, 9, 16 et 23 du mois sans jamais réécrire une valeur publiée ni rattraper une décision passée.
+- Repli du niveau (journal des choix, entrée 29) : si le consolidé attendu par la règle M+3 n'est pas publié, le niveau se calcule sur les 52 semaines arrêtées au dernier mois consolidé publié, et la règle de chaque niveau est publiée avec lui et avec la prévision. C'est le cas de décembre 2026, le consolidé d'ODRÉ s'arrêtant encore au 31/08/2026.
+- Bilan reproductible de la semaine d'observation (`scripts/pipeline/observation_summary.py`), lu sur l'API publique de GitHub ; ADR 0006 et rapport de la v0.4.
+- Schéma du README en SVG, clair et sombre, à la place du diagramme Mermaid, que GitHub dessine avec un script qui peut ne pas se charger.
+
+### Modifié
+- README : état de la v0.4, résultats de la chaîne, nouvelles limites, mentions de source complètes (Open-Meteo et Copernicus pour ERA5, Insee, ENTSO-E avec les modifications apportées), intervalles des prévisions corrigées de RTE.
 
 ### Sécurité
 - Le jeton d'écriture de GitHub n'est plus gardé dans la copie de la branche de données : seule l'étape qui pousse le reçoit, pas celles qui téléchargent des données externes. Cela vaut pour les trois workflows qui écrivent sur une branche de données, et la CI ne garde plus son jeton non plus.
 - Un test vérifie les règles des workflows : actions référencées par l'empreinte de leur commit, aucun jeton gardé par un checkout, aucun déclencheur qui donne des droits d'écriture à du code de fork, valeurs extérieures passées par variables d'environnement.
 - `SECURITY.md` : comment signaler une faille en privé, ce qui est exposé et les mesures en place.
+- Durcissement après l'audit : la lecture des heures de GitHub est séparée du script qui réécrit la prévision, qui tourne sans jeton ; les sorties d'étape passent par des variables d'environnement ; les poussées ignorent les hooks de Git déposés dans la copie du dépôt ; `.gitignore` couvre les variantes du fichier de secrets ; pre-commit est épinglé par SHA.
 
 ### Corrigé
 - Chaîne quotidienne : la première exécution sur GitHub, le 25/11/2026, a été annulée après 20 minutes, bloquée par des appels lents vers l'API d'Open-Meteo, sans ouvrir de ticket. Les appels de la chaîne ont maintenant un délai de 20 secondes et une seule nouvelle tentative après 30 secondes, un budget de temps de 10 minutes au-delà duquel la chaîne écrit une absence motivée, et l'alerte se déclenche aussi sur une annulation.
