@@ -69,3 +69,14 @@ def test_pre_commit_repositories_are_pinned_by_commit_sha() -> None:
     text = (ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8")
     revs = re.findall(r"^\s+rev:\s*(\S+)", text, re.MULTILINE)
     assert revs and all(re.fullmatch(r"[0-9a-f]{40}", rev) for rev in revs)
+
+
+def test_the_demo_page_is_built_without_write_rights_and_published_by_a_separate_job() -> None:
+    text = (ROOT / ".github" / "workflows" / "page-demonstration.yml").read_text(encoding="utf-8")
+    assert "permissions: {}" in text  # aucun droit par défaut
+    build, publish = text.split("\n  publier:\n")
+    assert "contents: read" in build
+    assert "write" not in build.split("jobs:")[1]
+    assert "pages: write" in publish and "id-token: write" in publish
+    assert "contents:" not in publish and "GH_TOKEN" not in text
+    assert "name: github-pages" in publish

@@ -1,0 +1,71 @@
+# Construit et publie la page de démonstration sur GitHub Pages (journal des choix,
+# entrée 30), après chaque prévision quotidienne ou niveau mensuel, ou à la main.
+# Deux jobs : le premier construit la page sans aucun droit d'écriture ; le second, seul à
+# pouvoir publier, ne lit que la page construite. La page est un site fixe, sans JavaScript.
+name: Page de démonstration
+
+on:
+  workflow_run:
+    workflows: ["Prévision quotidienne", "Niveau mensuel"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# Aucun droit par défaut : chaque job déclare les siens.
+permissions: {}
+
+concurrency:
+  group: page-demonstration
+  cancel-in-progress: false
+
+jobs:
+  construire:
+    name: Construire la page
+    # Une absence fait échouer la prévision : la page doit alors l'afficher. Seule une
+    # exécution annulée ne déclenche rien.
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion != 'cancelled'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: donnees/previsions
+          path: donnees
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: "0.13.1"
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Installer le paquet sans les outils de développement
+        run: uv sync --locked --no-dev
+
+      - name: Construire la page
+        run: uv run --no-sync python scripts/pipeline/build_demo_page.py --donnees donnees --sortie site
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+
+  publier:
+    name: Publier sur GitHub Pages
+    needs: construire
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Seuls droits du workflow qui permettent d'écrire : publier la page, rien d'autre.
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
