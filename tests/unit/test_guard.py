@@ -15,9 +15,15 @@ from day_ahead_load import uncertainty as unc
 TEST_DAY = date(2025, 10, 1)
 
 
+@pytest.fixture(autouse=True)
+def closed_test(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Ces tests vérifient le garde du test fermé : ils forcent cet état eux-mêmes, pour rester
+    valables après l'ouverture unique du test (journal des choix, entrée 31)."""
+    monkeypatch.setattr(guard, "TEST_OPEN", False)
+
+
 def test_the_guard_uses_the_split_of_adr_0001() -> None:
     assert (guard.TEST_FIRST, guard.TEST_LAST) == tb.TEST
-    assert guard.TEST_OPEN is False
 
 
 def test_the_guard_refuses_any_test_day_and_accepts_the_others() -> None:
