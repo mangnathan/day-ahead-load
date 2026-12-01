@@ -56,10 +56,10 @@ class Box:
 BOXES = {
     "eco2mix": Box(16, 20, 190, "éCO2mix", "consommation publiée"),
     "era5": Box(16, 100, 190, "ERA5", "météo observée"),
-    "ecmwf": Box(16, 180, 190, "ECMWF 00 UTC, la veille", "météo prévue"),
+    "ecmwf": Box(16, 180, 190, "ECMWF", "météo prévue la veille"),
     "table": Box(372, 100, 176, "Table à la demi-heure", "calendrier, niveau récent"),
     "model": Box(584, 100, 116, "LightGBM", "14 variables"),
-    "forecast": Box(736, 100, 168, "48 demi-heures", "prévision, fourchette, achat"),
+    "forecast": Box(736, 100, 168, "48 demi-heures", "prévision et fourchette"),
 }
 # (départ, arrivée, étiquette au-dessus de la flèche)
 EDGES = (
@@ -108,7 +108,7 @@ def svg(theme: dict[str, str]) -> str:
         "aria-label=\"Schéma : éCO2mix, ERA5 pour l'entraînement et ECMWF de la veille pour "
         "la validation, le test et la production alimentent la table à la demi-heure, puis "
         "LightGBM, qui prévoit à midi la veille les 48 demi-heures du lendemain, avec leur "
-        'fourchette et le volume à acheter">',
+        'fourchette">',
         f'<defs><marker id="fleche" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" '
         f'markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" '
         f'fill="{theme["arrow"]}"/></marker></defs>',
