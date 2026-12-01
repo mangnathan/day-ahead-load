@@ -15,7 +15,8 @@ import pandas as pd
 
 TEST_FIRST = date(2025, 9, 1)
 TEST_LAST = date(2026, 8, 31)
-TEST_OPEN = False
+# Ouvert le 01/12/2026, une seule fois, selon le protocole de l'entrée 31 (accord de Nathan).
+TEST_OPEN = True
 
 
 class TestPeriodClosedError(RuntimeError):
