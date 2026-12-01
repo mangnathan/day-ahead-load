@@ -182,15 +182,30 @@ def plain_decision(verdict: str, shown: bool, difference: float, low: float, hig
         head = "Objectif atteint sur le papier, mais aucun gain démontré"
     elif verdict == "réussite":
         head = "Objectif atteint, avec un gain démontré"
+    elif low > 0:
+        head = "Objectif manqué, et la perte est démontrée"
     else:
         head = "Objectif manqué"
     move = "de moins" if difference < 0 else "de plus"
     return (
         f"{head} : acheter selon la règle coûte {fr(abs(difference), 0)} € {move} qu'acheter "
         "la prévision centrale, pour un fournisseur à 1 % de part de marché. Avec les mêmes "
-        f"données découpées autrement, l'écart irait d'un gain de {fr(-low, 0)} € à une perte "
-        f"de {fr(high, 0)} €."
+        f"données découpées autrement, l'écart irait {span(low, high)}."
     )
+
+
+def amount(value: float) -> str:
+    """Un écart de coût en clair : négatif = gain, positif = perte."""
+    return f"un gain de {fr(-value, 0)} €" if value < 0 else f"une perte de {fr(value, 0)} €"
+
+
+def span(low: float, high: float) -> str:
+    """Les deux bornes de l'intervalle en clair, sans « gain négatif » ni « perte négative »."""
+    if low >= 0:
+        return f"d'une perte de {fr(low, 0)} € à une perte de {fr(high, 0)} €"
+    if high <= 0:
+        return f"d'un gain de {fr(-high, 0)} € à un gain de {fr(-low, 0)} €"
+    return f"d'{amount(low)} à {amount(high)}"
 
 
 def check(name: str, found: float, expected: float) -> None:
