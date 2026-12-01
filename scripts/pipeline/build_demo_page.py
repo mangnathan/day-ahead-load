@@ -1,4 +1,4 @@
-"""v0.5 : construit la page de démonstration (journal des choix, entrée 30).
+"""v1.0 : construit la page de démonstration (journal des choix, entrée 30).
 
     uv run python scripts/pipeline/build_demo_page.py --donnees donnees --sortie site
 
@@ -17,6 +17,22 @@ from typing import Any
 from day_ahead_load import demo_page
 
 VALIDATION = Path("docs/v0.2-incertitude/data/intervalles.json")
+TEST = Path("docs/v1.0-test/data/ouverture-test.json")
+
+
+def test_result() -> demo_page.TestResult | None:
+    """Résultats de l'ouverture unique du test (ADR 0007), s'ils existent."""
+    if not TEST.exists():
+        return None
+    result = json.loads(TEST.read_text(encoding="utf-8"))
+    seasons = result["information"]["fourchette_par_saison"]
+    return demo_page.TestResult(
+        model=float(result["critere_mape"]["mape_modele_pct"]),
+        naive_week=float(result["critere_mape"]["mape_naif_j7_pct"]),
+        winter_80=float(seasons["hiver"]["couverture_80_pct"]),
+        summer_80=float(seasons["ete"]["couverture_80_pct"]),
+        purchase_cost_per_mwh=float(result["critere_decision"]["difference_eur_par_mwh_consomme"]),
+    )
 
 
 def read_all(folder: Path) -> list[dict[str, Any]]:
@@ -43,7 +59,7 @@ def main() -> None:
     absences = read_all(args.donnees / "absences")
     # Le tableau mensuel en conditions réelles reste vide tant que l'évaluation prospective
     # n'a mesuré aucun mois complet (entrée 30).
-    files = demo_page.site(forecasts, absences, validation(), months=[])
+    files = demo_page.site(forecasts, absences, validation(), months=[], test=test_result())
     args.sortie.mkdir(parents=True, exist_ok=True)
     for name, text in files.items():
         (args.sortie / name).write_text(text, encoding="utf-8", newline="\n")

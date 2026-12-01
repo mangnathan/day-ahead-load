@@ -1,8 +1,8 @@
-"""Figure du README : erreur de validation du modèle et des références, en SVG.
+"""Figure du README : erreur du modèle et des références sur l'année de test, en SVG.
 
-Lit seulement les erreurs agrégées de la v0.2 (prévision réentraînée chaque mois, sur
-l'échantillon du bilan de la v0.1) : aucune série de consommation ni courbe de RTE n'est
-dessinée. Écrit une version pour le thème clair et une pour le thème sombre.
+Lit seulement les erreurs agrégées de l'ouverture unique du test (v1.0, ADR 0007) : aucune
+série de consommation ni courbe de RTE n'est dessinée. Écrit une version pour le thème clair
+et une pour le thème sombre.
 
 La figure sépare les prévisions disponibles à midi la veille, les seules utilisables pour
 acheter, de celles de RTE, publiées après midi et montrées pour comparaison. Le titre donne le
@@ -17,7 +17,7 @@ import json
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-RESULTS = Path("docs/v0.2-incertitude/data/intervalles.json")
+RESULTS = Path("docs/v1.0-test/data/ouverture-test.json")
 OUTPUT = Path("docs/images")
 # (titre du groupe, [(clé, libellé)]), dans l'ordre d'affichage.
 GROUPS = (
@@ -83,9 +83,11 @@ def bar(x: float, y: float, length: float, color: str) -> str:
 
 
 def headline(values: dict[str, float]) -> str:
-    ratio = f"{values['naif_j7'] / values['modele']:.1f}".replace(".", ",")
+    # Deux décimales : arrondi à une seule, le rapport (2,04) se lirait « 2,0 », le seuil même
+    # du critère de l'ADR 0001.
+    ratio = f"{values['naif_j7'] / values['modele']:.2f}".replace(".", ",")
     return (
-        f"À midi, au moment d'acheter : {ratio} fois moins d'erreur "
+        f"Sur une année jamais vue, à midi : {ratio} fois moins d'erreur "
         "que de répéter la semaine précédente"
     )
 
@@ -94,7 +96,7 @@ def svg(values: dict[str, float], theme: dict[str, str]) -> str:
     keys = [key for _, rows in GROUPS for key, _ in rows]
     scale = BAR_MAX / max(values[key] for key in keys)
     rows_count = len(keys)
-    height = TOP + len(GROUPS) * (GROUP_HEADER + GROUP_GAP) + ROW * rows_count + 46
+    height = TOP + len(GROUPS) * (GROUP_HEADER + GROUP_GAP) + ROW * rows_count + 62
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{height}" '
         f'viewBox="0 0 {WIDTH} {height}" font-family="{FONT}" role="img" '
@@ -134,9 +136,12 @@ def svg(values: dict[str, float], theme: dict[str, str]) -> str:
         )
         y += GROUP_GAP
     parts += [
-        f'<text x="{LABEL_X}" y="{height - 26}" font-size="11" fill="{theme["secondary"]}">'
-        "Période de validation, du 15/03/2024 au 31/08/2025 (25 607 demi-heures communes). "
+        f'<text x="{LABEL_X}" y="{height - 42}" font-size="11" fill="{theme["secondary"]}">'
+        "Année de test, du 01/09/2025 au 31/08/2026, ouverte une seule fois le 01/12/2026. "
         "La prévision de RTE arrive trop tard pour décider.</text>",
+        f'<text x="{LABEL_X}" y="{height - 26}" font-size="11" fill="{theme["secondary"]}">'
+        "Météo prévue rejouée après coup sur environ 8 mois sur 12 : "
+        "avantage possible pour ce projet.</text>",
         f'<text x="{LABEL_X}" y="{height - 10}" font-size="11" fill="{theme["secondary"]}">'
         "Source : calculs du projet à partir d'éCO2mix (RTE, via ODRÉ). "
         "Erreurs agrégées seulement, aucune courbe de RTE.</text>",
@@ -146,13 +151,14 @@ def svg(values: dict[str, float], theme: dict[str, str]) -> str:
 
 
 def main() -> None:
-    official = json.loads(RESULTS.read_text(encoding="utf-8"))["procedure_mensuelle"]
-    gaps = official["ecart_aux_references_echantillon_du_bilan"]
+    result = json.loads(RESULTS.read_text(encoding="utf-8"))
+    gaps = result["information"]["ecart_aux_references"]
     values = {key: float(v["mape_reference_pct"]) for key, v in gaps.items()}
-    values["modele"] = float(official["rapport_au_naif_j7"]["procedure_mensuelle"]["mape_pct"])
+    # Même chiffre que le critère de précision de l'ADR 0001 (3,14 %).
+    values["modele"] = float(result["critere_mape"]["mape_modele_pct"])
     OUTPUT.mkdir(parents=True, exist_ok=True)
     for name, theme in THEMES.items():
-        path = OUTPUT / f"mape-validation-{name}.svg"
+        path = OUTPUT / f"mape-test-{name}.svg"
         path.write_text(svg(values, theme), encoding="utf-8", newline="\n")
         print(f"écrit : {path}")
 

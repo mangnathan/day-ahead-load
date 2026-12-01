@@ -342,9 +342,12 @@ class MonthlyModel:
 
 def monthly_training_rows(table: pd.DataFrame, month: date) -> pd.DataFrame:
     """Lignes d'entraînement du modèle du mois M : jours livrés du 01/01/2017 à la fin de M − 4,
-    cible connue. Refuse toute ligne du test ou au-delà."""
-    if not table["periode"].isin(["entrainement", "validation"]).all():
-        raise ValueError("entraînement réservé aux lignes d'entraînement et de validation")
+    cible connue. Refuse toute ligne postérieure au test, et toute ligne du test tant que le test
+    est fermé : une fois ouvert, les mois du test déjà publiés entrent dans l'apprentissage
+    (fenêtre croissante de l'ADR 0001), toujours limités à la fin de M − 4."""
+    allowed = ["entrainement", "validation", *(["test"] if guard.TEST_OPEN else [])]
+    if not table["periode"].isin(allowed).all():
+        raise ValueError(f"entraînement réservé aux lignes de {', '.join(allowed)}")
     day = pd.to_datetime(table["jour"])
     keep = (
         (day >= pd.Timestamp(TRAIN_FIRST))

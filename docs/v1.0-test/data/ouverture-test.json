@@ -1,0 +1,482 @@
+{
+  "regle": "journal des choix, entrée 31 ; critères de l'ADR 0001",
+  "periode": "test",
+  "premier_jour": "2025-09-01",
+  "dernier_jour": "2026-08-31",
+  "donnees": {
+    "eco2mix_sha256": {
+      "eco2mix-national-cons-def.parquet": "864f8942b0224e414c9cd244a793e1f0150dfc8f363f723da92577b03563f647",
+      "eco2mix-national-tr.parquet": "2dc99a8ea354aac8d4063af8f5abb82923b968245f7e65b280b6b87c7baa639b"
+    },
+    "commit_du_script": "5a8f0eea085081d218bd89d23d6c78f98639d5e0",
+    "demi_heures_avec_consommation": 17515
+  },
+  "modeles_mensuels": [
+    {
+      "mois": "2024-03",
+      "derniere_ligne_entrainement": "2023-11-30",
+      "fin_autorisee": "2023-11-30",
+      "lignes": 121172
+    },
+    {
+      "mois": "2024-04",
+      "derniere_ligne_entrainement": "2023-12-31",
+      "fin_autorisee": "2023-12-31",
+      "lignes": 122660
+    },
+    {
+      "mois": "2024-05",
+      "derniere_ligne_entrainement": "2024-01-31",
+      "fin_autorisee": "2024-01-31",
+      "lignes": 124148
+    },
+    {
+      "mois": "2024-06",
+      "derniere_ligne_entrainement": "2024-02-29",
+      "fin_autorisee": "2024-02-29",
+      "lignes": 125540
+    },
+    {
+      "mois": "2024-07",
+      "derniere_ligne_entrainement": "2024-03-31",
+      "fin_autorisee": "2024-03-31",
+      "lignes": 127026
+    },
+    {
+      "mois": "2024-08",
+      "derniere_ligne_entrainement": "2024-04-30",
+      "fin_autorisee": "2024-04-30",
+      "lignes": 128466
+    },
+    {
+      "mois": "2024-09",
+      "derniere_ligne_entrainement": "2024-05-31",
+      "fin_autorisee": "2024-05-31",
+      "lignes": 129954
+    },
+    {
+      "mois": "2024-10",
+      "derniere_ligne_entrainement": "2024-06-30",
+      "fin_autorisee": "2024-06-30",
+      "lignes": 131394
+    },
+    {
+      "mois": "2024-11",
+      "derniere_ligne_entrainement": "2024-07-31",
+      "fin_autorisee": "2024-07-31",
+      "lignes": 132882
+    },
+    {
+      "mois": "2024-12",
+      "derniere_ligne_entrainement": "2024-08-31",
+      "fin_autorisee": "2024-08-31",
+      "lignes": 134370
+    },
+    {
+      "mois": "2025-01",
+      "derniere_ligne_entrainement": "2024-09-30",
+      "fin_autorisee": "2024-09-30",
+      "lignes": 135810
+    },
+    {
+      "mois": "2025-02",
+      "derniere_ligne_entrainement": "2024-10-31",
+      "fin_autorisee": "2024-10-31",
+      "lignes": 137296
+    },
+    {
+      "mois": "2025-03",
+      "derniere_ligne_entrainement": "2024-11-30",
+      "fin_autorisee": "2024-11-30",
+      "lignes": 138736
+    },
+    {
+      "mois": "2025-04",
+      "derniere_ligne_entrainement": "2024-12-31",
+      "fin_autorisee": "2024-12-31",
+      "lignes": 140224
+    },
+    {
+      "mois": "2025-05",
+      "derniere_ligne_entrainement": "2025-01-31",
+      "fin_autorisee": "2025-01-31",
+      "lignes": 141712
+    },
+    {
+      "mois": "2025-06",
+      "derniere_ligne_entrainement": "2025-02-28",
+      "fin_autorisee": "2025-02-28",
+      "lignes": 143056
+    },
+    {
+      "mois": "2025-07",
+      "derniere_ligne_entrainement": "2025-03-31",
+      "fin_autorisee": "2025-03-31",
+      "lignes": 144542
+    },
+    {
+      "mois": "2025-08",
+      "derniere_ligne_entrainement": "2025-04-30",
+      "fin_autorisee": "2025-04-30",
+      "lignes": 145982
+    },
+    {
+      "mois": "2025-09",
+      "derniere_ligne_entrainement": "2025-05-31",
+      "fin_autorisee": "2025-05-31",
+      "lignes": 147470
+    },
+    {
+      "mois": "2025-10",
+      "derniere_ligne_entrainement": "2025-06-30",
+      "fin_autorisee": "2025-06-30",
+      "lignes": 148910
+    },
+    {
+      "mois": "2025-11",
+      "derniere_ligne_entrainement": "2025-07-31",
+      "fin_autorisee": "2025-07-31",
+      "lignes": 150398
+    },
+    {
+      "mois": "2025-12",
+      "derniere_ligne_entrainement": "2025-08-31",
+      "fin_autorisee": "2025-08-31",
+      "lignes": 151886
+    },
+    {
+      "mois": "2026-01",
+      "derniere_ligne_entrainement": "2025-09-30",
+      "fin_autorisee": "2025-09-30",
+      "lignes": 153326
+    },
+    {
+      "mois": "2026-02",
+      "derniere_ligne_entrainement": "2025-10-31",
+      "fin_autorisee": "2025-10-31",
+      "lignes": 154812
+    },
+    {
+      "mois": "2026-03",
+      "derniere_ligne_entrainement": "2025-11-30",
+      "fin_autorisee": "2025-11-30",
+      "lignes": 156252
+    },
+    {
+      "mois": "2026-04",
+      "derniere_ligne_entrainement": "2025-12-31",
+      "fin_autorisee": "2025-12-31",
+      "lignes": 157740
+    },
+    {
+      "mois": "2026-05",
+      "derniere_ligne_entrainement": "2026-01-31",
+      "fin_autorisee": "2026-01-31",
+      "lignes": 159227
+    },
+    {
+      "mois": "2026-06",
+      "derniere_ligne_entrainement": "2026-02-28",
+      "fin_autorisee": "2026-02-28",
+      "lignes": 160571
+    },
+    {
+      "mois": "2026-07",
+      "derniere_ligne_entrainement": "2026-03-31",
+      "fin_autorisee": "2026-03-31",
+      "lignes": 162057
+    },
+    {
+      "mois": "2026-08",
+      "derniere_ligne_entrainement": "2026-04-30",
+      "fin_autorisee": "2026-04-30",
+      "lignes": 163497
+    }
+  ],
+  "critere_mape": {
+    "demi_heures": 17510,
+    "mape_modele_pct": 3.14,
+    "mape_naif_j7_pct": 6.421,
+    "rapport": 0.489,
+    "intervalle_95": [
+      0.398,
+      0.601
+    ],
+    "verdict": "réussite",
+    "gain_demontre": false,
+    "en_clair": "Objectif atteint, de justesse : la prévision fait 2,0 fois moins d'erreur que de répéter la semaine précédente (3,14 % contre 6,42 % d'erreur moyenne). L'objectif demandait au moins 2 fois moins. Avec les mêmes données découpées autrement, ce rapport pourrait descendre à 1,66 fois, juste sous l'objectif."
+  },
+  "critere_couverture": {
+    "demi_heures": 17510,
+    "couverture_80_pct": 66.09,
+    "couverture_95_pct": 86.3,
+    "largeur_80_mw": 4094.7,
+    "largeur_95_mw": 6391.7,
+    "pinball_moyen_mw": 377.5,
+    "verdict": "échec",
+    "en_clair": "Objectif manqué : la fourchette censée contenir la consommation réelle 8 fois sur 10 l'a contenue 66,1 % du temps (attendu : entre 75 et 85 %) ; celle censée la contenir 19 fois sur 20, 86,3 % du temps (attendu : entre 92 et 98 %)."
+  },
+  "critere_pinball": {
+    "pinball_modele_mw": 377.5,
+    "pinball_reference_j7_mw": 876.84,
+    "difference_modele_moins_reference_mw": -499.34,
+    "intervalle_95_mw": [
+      -740.54,
+      -308.59
+    ],
+    "verdict": "réussite",
+    "gain_demontre": true,
+    "en_clair": "Objectif atteint, et l'écart est assez net pour ne pas être dû au hasard : la fourchette est 2,3 fois plus précise que celle qu'on obtiendrait en partant de la consommation de la semaine précédente."
+  },
+  "critere_decision": {
+    "q": 0.4616,
+    "prix_de_reference_eur_mwh": 61.1,
+    "part_de_marche": 0.01,
+    "quarts_d_heure_juges": 35030,
+    "cout_achat_prevision_eur": 1973280.0,
+    "cout_achat_quantile_q_eur": 2571038.0,
+    "difference_quantile_moins_prevision_eur": 597758.0,
+    "difference_ic95_eur": [
+      14794.0,
+      1213833.0
+    ],
+    "difference_eur_par_mwh_consomme": 0.1338,
+    "verdict": "échec",
+    "gain_demontre": false,
+    "en_clair": "Objectif manqué : acheter selon la règle coûte 597 758 € de plus qu'acheter la prévision centrale, pour un fournisseur à 1 % de part de marché. Avec les mêmes données découpées autrement, l'écart irait d'un gain de -14 794 € à une perte de 1 213 833 €."
+  },
+  "information": {
+    "references_de_reference_q": {
+      "demi_heures": 17510,
+      "couverture_80_pct": 81.56,
+      "couverture_95_pct": 93.91,
+      "largeur_80_mw": 11131.7,
+      "largeur_95_mw": 21713.7,
+      "pinball_moyen_mw": 876.84
+    },
+    "mape_par_trimestre_pct": {
+      "2025Q3": 2.308,
+      "2025Q4": 2.686,
+      "2026Q1": 3.809,
+      "2026Q2": 2.882,
+      "2026Q3": 3.619
+    },
+    "mape_avant_apres_changement_de_cycle_pct": {
+      "avant le 13/05/2026": 2.962,
+      "à partir du 13/05/2026": 3.544
+    },
+    "fourchette_par_saison": {
+      "automne": {
+        "demi_heures": 4364,
+        "couverture_80_pct": 83.71,
+        "couverture_95_pct": 97.46,
+        "largeur_80_mw": 3842.4,
+        "largeur_95_mw": 6354.3,
+        "pinball_moyen_mw": 239.18
+      },
+      "ete": {
+        "demi_heures": 4416,
+        "couverture_80_pct": 55.28,
+        "couverture_95_pct": 75.27,
+        "largeur_80_mw": 4477.6,
+        "largeur_95_mw": 6625.3,
+        "pinball_moyen_mw": 479.77
+      },
+      "hiver": {
+        "demi_heures": 4318,
+        "couverture_80_pct": 44.05,
+        "couverture_95_pct": 76.49,
+        "largeur_80_mw": 3875.5,
+        "largeur_95_mw": 6179.7,
+        "pinball_moyen_mw": 523.0
+      },
+      "printemps": {
+        "demi_heures": 4412,
+        "couverture_80_pct": 81.07,
+        "couverture_95_pct": 95.9,
+        "largeur_80_mw": 4175.6,
+        "largeur_95_mw": 6402.2,
+        "pinball_moyen_mw": 269.55
+      }
+    },
+    "fourchette_par_tranche_3h": {
+      "00h-03h": {
+        "demi_heures": 2180,
+        "couverture_80_pct": 60.6,
+        "couverture_95_pct": 82.29,
+        "largeur_80_mw": 3774.7,
+        "largeur_95_mw": 5797.0,
+        "pinball_moyen_mw": 384.91
+      },
+      "03h-06h": {
+        "demi_heures": 2190,
+        "couverture_80_pct": 63.7,
+        "couverture_95_pct": 82.6,
+        "largeur_80_mw": 3984.9,
+        "largeur_95_mw": 5924.9,
+        "pinball_moyen_mw": 376.92
+      },
+      "06h-09h": {
+        "demi_heures": 2190,
+        "couverture_80_pct": 65.48,
+        "couverture_95_pct": 86.85,
+        "largeur_80_mw": 4354.2,
+        "largeur_95_mw": 6709.6,
+        "pinball_moyen_mw": 398.25
+      },
+      "09h-12h": {
+        "demi_heures": 2190,
+        "couverture_80_pct": 70.46,
+        "couverture_95_pct": 90.32,
+        "largeur_80_mw": 3875.8,
+        "largeur_95_mw": 6451.0,
+        "pinball_moyen_mw": 333.36
+      },
+      "12h-15h": {
+        "demi_heures": 2190,
+        "couverture_80_pct": 73.38,
+        "couverture_95_pct": 90.73,
+        "largeur_80_mw": 4074.6,
+        "largeur_95_mw": 6289.5,
+        "pinball_moyen_mw": 332.89
+      },
+      "15h-18h": {
+        "demi_heures": 2190,
+        "couverture_80_pct": 66.8,
+        "couverture_95_pct": 89.22,
+        "largeur_80_mw": 4379.1,
+        "largeur_95_mw": 7064.0,
+        "pinball_moyen_mw": 393.29
+      },
+      "18h-21h": {
+        "demi_heures": 2190,
+        "couverture_80_pct": 63.01,
+        "couverture_95_pct": 86.21,
+        "largeur_80_mw": 4484.2,
+        "largeur_95_mw": 7068.0,
+        "pinball_moyen_mw": 424.8
+      },
+      "21h-24h": {
+        "demi_heures": 2190,
+        "couverture_80_pct": 65.3,
+        "couverture_95_pct": 82.15,
+        "largeur_80_mw": 3828.6,
+        "largeur_95_mw": 5826.4,
+        "pinball_moyen_mw": 375.61
+      }
+    },
+    "ecart_aux_references": {
+      "naif_j7": {
+        "categorie": "optimiste",
+        "demi_heures": 17510,
+        "mape_reference_pct": 6.421,
+        "mape_modele_pct": 3.14,
+        "difference_modele_moins_reference_pts": -3.281,
+        "intervalle_95_pts": [
+          -4.605,
+          -2.133
+        ]
+      },
+      "naif_j2": {
+        "categorie": "optimiste",
+        "demi_heures": 17510,
+        "mape_reference_pct": 7.798,
+        "mape_modele_pct": 3.139,
+        "difference_modele_moins_reference_pts": -4.659,
+        "intervalle_95_pts": [
+          -5.29,
+          -4.034
+        ]
+      },
+      "naif_j1_matin_j2_apres_midi": {
+        "categorie": "optimiste",
+        "demi_heures": 17510,
+        "mape_reference_pct": 6.264,
+        "mape_modele_pct": 3.138,
+        "difference_modele_moins_reference_pts": -3.126,
+        "intervalle_95_pts": [
+          -3.643,
+          -2.604
+        ]
+      },
+      "moyenne_4_semaines": {
+        "categorie": "optimiste",
+        "demi_heures": 17495,
+        "mape_reference_pct": 7.115,
+        "mape_modele_pct": 3.141,
+        "difference_modele_moins_reference_pts": -3.974,
+        "intervalle_95_pts": [
+          -5.39,
+          -2.675
+        ]
+      },
+      "naif_hebdo_realiste": {
+        "categorie": "réaliste",
+        "demi_heures": 17497,
+        "mape_reference_pct": 18.79,
+        "mape_modele_pct": 3.138,
+        "difference_modele_moins_reference_pts": -15.652,
+        "intervalle_95_pts": [
+          -19.119,
+          -12.407
+        ]
+      },
+      "naif_annee_precedente": {
+        "categorie": "réaliste",
+        "demi_heures": 17515,
+        "mape_reference_pct": 6.291,
+        "mape_modele_pct": 3.139,
+        "difference_modele_moins_reference_pts": -3.152,
+        "intervalle_95_pts": [
+          -4.256,
+          -2.196
+        ]
+      },
+      "rte_j1_brut": {
+        "categorie": "avantagée",
+        "demi_heures": 17513,
+        "mape_reference_pct": 2.615,
+        "mape_modele_pct": 3.139,
+        "difference_modele_moins_reference_pts": 0.525,
+        "intervalle_95_pts": [
+          0.06,
+          1.008
+        ]
+      },
+      "rte_corrige_retard_reel": {
+        "categorie": "avantagée",
+        "demi_heures": 17513,
+        "mape_reference_pct": 1.869,
+        "mape_modele_pct": 3.139,
+        "difference_modele_moins_reference_pts": 1.27,
+        "intervalle_95_pts": [
+          0.89,
+          1.671
+        ]
+      },
+      "rte_corrige_meme_mois_an_dernier": {
+        "categorie": "avantagée",
+        "demi_heures": 17513,
+        "mape_reference_pct": 1.653,
+        "mape_modele_pct": 3.139,
+        "difference_modele_moins_reference_pts": 1.486,
+        "intervalle_95_pts": [
+          1.123,
+          1.869
+        ]
+      },
+      "rte_corrige_4_semaines_ideal": {
+        "categorie": "borne",
+        "demi_heures": 17513,
+        "mape_reference_pct": 1.528,
+        "mape_modele_pct": 3.139,
+        "difference_modele_moins_reference_pts": 1.611,
+        "intervalle_95_pts": [
+          1.252,
+          1.99
+        ]
+      }
+    },
+    "biais_moyen_prevision_mw": 298.2
+  }
+}

@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from day_ahead_load import guard
 from day_ahead_load import modelling as md
 from day_ahead_load import table as tb
 
@@ -200,7 +201,10 @@ def test_training_cutoff_is_the_end_of_month_minus_four() -> None:
     assert md.training_cutoff(date(2024, 3, 1)) == date(2023, 11, 30)
 
 
-def test_monthly_training_rows_stop_at_the_cutoff_and_refuse_test_rows() -> None:
+def test_monthly_training_rows_stop_at_the_cutoff_and_refuse_test_rows(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(guard, "TEST_OPEN", False)
     table = pd.concat(
         [calendar_table(date(2024, 5, 30), 4), calendar_table(date(2024, 6, 3), 1, "validation")],
         ignore_index=True,
@@ -210,6 +214,27 @@ def test_monthly_training_rows_stop_at_the_cutoff_and_refuse_test_rows() -> None
     with pytest.raises(ValueError, match="entraînement"):
         md.monthly_training_rows(
             pd.concat([table, calendar_table(date(2025, 9, 1), 1, "test")]), date(2024, 9, 1)
+        )
+
+
+def test_once_open_test_months_enter_training_but_never_after_the_cutoff(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(guard, "TEST_OPEN", True)
+    table = pd.concat(
+        [
+            calendar_table(date(2025, 8, 28), 4, "validation"),
+            calendar_table(date(2025, 9, 1), 61, "test"),
+        ],
+        ignore_index=True,
+    )
+    # Modèle de janvier 2026 : appris jusqu'à fin septembre 2025, rien d'octobre.
+    picked = md.monthly_training_rows(table, date(2026, 1, 1))
+    assert max(picked["jour"]) == date(2025, 9, 30)
+    with pytest.raises(ValueError, match="entraînement"):
+        md.monthly_training_rows(
+            pd.concat([table, calendar_table(date(2026, 9, 1), 1, "prospectif")]),
+            date(2026, 1, 1),
         )
 
 
