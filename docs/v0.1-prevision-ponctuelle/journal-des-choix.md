@@ -843,3 +843,34 @@ La v1.1 est l'étape appelée « v0.5 » dans l'ADR 0006 et le rapport de la v0.
 - **Échec** : un jour sans publication verrouillée, une empreinte différente, ou une preuve OpenTimestamps encore incomplète après 72 heures. Un échec se corrige avant de déclarer le chantier terminé, et il est publié.
 
 **Limites.** La preuve précise reste fournie par GitHub, comme aujourd'hui ; si le dépôt était supprimé, seule la preuve OpenTimestamps resterait, avec une précision de quelques heures. Les jours livrés avant la mise en service n'ont que la capture de leur fiche d'exécution. Le démarrage de la chaîne reste manuel : c'est le second chantier de la v1.1.
+
+## 33. Démarrage automatique de la chaîne (v1.1, second chantier) — 01/12/2026, avant le code
+
+Comparaisons sur la validation : 13, inchangé. Cette entrée ne touche ni au modèle, ni à la fourchette, ni à q, ni à la preuve de l'entrée 32.
+
+**Constat, mesuré le 01/12/2026 sur l'API publique de GitHub.** Les 25 départs programmés du dépôt sont tous partis en retard sur leur heure : de 8,3 à 13,2 heures pour la prévision quotidienne (10 départs, du 26 au 30/11/2026), de 7,6 à 12,9 heures pour la mesure de la disponibilité ECMWF (15 départs, du 16 au 30/11/2026), sauf le premier jour de cette mesure, 2,1 heures. Les deux départs d'un même jour sont décalés à peu près d'autant (30 à 60 minutes d'écart pour 55 minutes programmées). La prévision ne peut se calculer qu'une fois la météo du jour utilisable (dépôt sur la copie AWS d'Open-Meteo + 2 h, entre 7 h 52 et 9 h 09 UTC sur 95 calculs mesurés) et doit être finie avant midi à Paris, soit 11 h UTC en hiver et 10 h UTC en été.
+
+**Ce que dit GitHub (documentation lue le 01/12/2026).** Un départ programmé peut être retardé en période de forte charge, surtout en début d'heure, et certains peuvent être abandonnés ; aucune heure n'est garantie. Les départs programmés partent seulement de la branche principale. Une tâche dure au plus 6 heures. Les machines standard sont gratuites pour un dépôt public. Dans un dépôt public, les départs programmés sont coupés après 60 jours sans activité, sans définition de l'activité.
+
+**Options écartées.** Un service de déclenchement extérieur devrait garder un jeton capable de lancer la chaîne, qui permet aussi de supprimer des exécutions (cron-job.org, déjà écarté par l'ADR 0006) ; aucune autre offre gratuite sans carte n'a été vérifiée. Un ordinateur personnel n'est pas allumé chaque matin.
+
+### Règle
+
+1. **Dix départs programmés** chaque soir et chaque nuit, un par heure de 19 h 37 à 4 h 37 UTC, loin du début d'heure. Le départ manuel reste possible.
+2. **Chaque départ, quand GitHub le lance :**
+   - s'arrête aussitôt si la prévision ou l'absence du jour livré existe déjà ;
+   - s'arrête aussitôt, sans rien écrire, s'il arrive avant 3 h 30 UTC : il ne pourrait pas attendre la météo dans la limite de durée d'une tâche ;
+   - sinon, attend que la météo du jour soit utilisable, avec un contrôle toutes les 10 minutes, puis calcule ;
+   - si la météo n'est toujours pas utilisable 30 minutes avant midi à Paris, calcule avec le calcul de secours, comme le second départ actuel.
+3. **Un seul calcul par jour.** Les départs partagent un même groupe : un seul tourne à la fois, et celui qui suit trouve la prévision déjà écrite. La règle « une seule prévision par jour livré, jamais réécrite » ne change pas.
+4. **Couverture attendue.** Avec ces dix départs, un départ au moins arrive entre 3 h 30 UTC et 30 minutes avant midi pour tout retard compris entre 0 et environ 14 heures en été, 15 heures en hiver. Cela couvre tous les retards mesurés.
+5. **Recours manuel.** Si aucune prévision n'est publiée à 11 h, heure de Paris, la chaîne est lancée à la main, comme en v0.4, et le jour est compté comme un échec du démarrage automatique.
+6. **Mesure.** Chaque exécution enregistre son heure de départ programmée et son heure de départ réelle dans son journal ; le bilan de l'observation publie, pour chaque jour, le retard du départ qui a calculé.
+
+### Critères, jugés sur une semaine d'observation après la fusion sur la branche principale
+
+- **Réussite** : 7 jours sur 7 calculés avant midi, heure de Paris, sans lancement manuel.
+- **Insuffisant** : 5 ou 6 jours sur 7. Les retards mesurés décident d'un réglage des heures de départ, écrit avant d'être appliqué, et d'une nouvelle semaine.
+- **Échec** : 4 jours sur 7 ou moins. L'option est abandonnée et le lancement manuel reste la règle, en attendant une autre solution gratuite.
+
+**Limites.** Un retard de plus de 14 heures ou des départs abandonnés par GitHub font manquer la prévision ; le recours manuel reste alors nécessaire. Les départs qui attendent occupent une machine de GitHub pendant plusieurs heures, sans coût pour un dépôt public. La page de démonstration se reconstruit après chaque exécution, y compris celles qui s'arrêtent sans rien écrire. La règle des 60 jours d'inactivité reste à surveiller : la documentation ne dit pas si les écritures quotidiennes sur la branche de données comptent comme activité.
