@@ -80,3 +80,32 @@ def test_the_demo_page_is_built_without_write_rights_and_published_by_a_separate
     assert "pages: write" in publish and "id-token: write" in publish
     assert "contents:" not in publish and "GH_TOKEN" not in text
     assert "name: github-pages" in publish
+
+
+def steps_of(path: Path) -> dict[str, str]:
+    """Texte de chaque étape d'un workflow, par nom d'étape."""
+    blocks = re.split(r"\n      - ", path.read_text(encoding="utf-8"))
+    return {
+        match.group(1): block
+        for block in blocks
+        if (match := re.match(r"(?:name|uses): (.+)", block))
+    }
+
+
+def test_the_proof_steps_give_the_token_only_to_the_steps_that_write() -> None:
+    steps = steps_of(ROOT / ".github" / "workflows" / "prevision-quotidienne.yml")
+    for name in (
+        "Calculer l'empreinte du fichier publié",
+        "Ancrer l'empreinte avec OpenTimestamps",
+    ):
+        assert "GH_TOKEN" not in steps[name] and "github.token" not in steps[name]
+    release = steps["Publier la preuve sur GitHub"]
+    # Brouillon, puis publication, puis contrôle du verrouillage et de l'empreinte (entrée 32).
+    assert release.index("--draft ") < release.index("--draft=false") < release.index(".immutable")
+    assert "sha256:$EMPREINTE" in release
+    for name in (
+        "Publier la preuve sur GitHub",
+        "Enregistrer les preuves sur la branche de données",
+    ):
+        # Une absence fait échouer l'étape de prévision : elle doit quand même recevoir sa preuve.
+        assert "always()" in steps[name]

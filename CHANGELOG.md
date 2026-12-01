@@ -2,6 +2,11 @@
 
 Les évolutions notables du projet sont notées ici, selon le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque version correspond à une étape du projet et porte un tag Git (`v0.0`, `v0.1`, etc.).
 
+## [Non publié]
+
+### Ajouté
+- Preuve durable de l'heure de chaque fichier publié par la chaîne (journal des choix, entrée 32), parce que GitHub efface les fiches d'exécution après 90 jours : une publication GitHub verrouillée par jour livré, qui contient le fichier, et un ancrage OpenTimestamps de son empreinte dans `preuves/` sur la branche de données, complété par les exécutions suivantes. La preuve tourne après la publication et ne la bloque jamais ; au plus 10 appels aux calendriers par exécution. Script de vérification sans jeton (`scripts/pipeline/verify_proofs.py`) et tests sur un calendrier factice.
+
 ## [v1.0] — 2026-12-01
 
 Ouverture unique de l'année de test (du 01/09/2025 au 31/08/2026) et verdict sur les quatre critères fixés avant tout modèle (ADR 0007). Précision de la prévision atteinte de justesse (3,14 %, 2,04 fois moins d'erreur que de répéter la semaine précédente) ; fourchette précise mais trop étroite (66,1 % et 86,3 % au lieu de 80 % et 95 %) ; règle d'achat plus chère que la prévision centrale, abandonnée. Étiquette de tous les résultats : météo prévue rejouée sur environ 8 mois sur 12, avantage possible.

@@ -91,6 +91,7 @@ jobs:
           --fichier "$FICHIER" --depart-execution "$DEPART_EXECUTION" --fin-prevision "$FIN"
 
       - name: Enregistrer sur la branche de données
+        id: enregistrer
         if: always()
         working-directory: donnees
         env:
@@ -109,6 +110,73 @@ jobs:
           g config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           g commit -m "Prévision quotidienne, exécution ${{ github.run_id }}"
           # Jeton passé à cette seule commande, jamais écrit dans la configuration de Git.
+          AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$AUTH"
+          g -c http.https://github.com/.extraheader="AUTHORIZATION: basic $AUTH" \
+            push origin HEAD:donnees/previsions
+
+      # Preuve durable de l'heure (entrée 32), après la publication : un échec ne retire rien de
+      # ce qui est publié, il ouvre seulement le ticket d'alerte.
+      - name: Calculer l'empreinte du fichier publié
+        id: empreinte
+        if: always() && steps.enregistrer.outcome == 'success' && (steps.prevoir.outputs.fichier != '' || steps.prevoir.outputs.absence == 'true')
+        env:
+          JOUR: ${{ steps.prevoir.outputs.jour }}
+        run: uv run --no-sync python scripts/pipeline/prove.py empreinte --donnees donnees --jour "$JOUR"
+
+      - name: Publier la preuve sur GitHub
+        if: always() && steps.empreinte.outcome == 'success'
+        working-directory: donnees
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          JOUR: ${{ steps.prevoir.outputs.jour }}
+          CHEMIN: ${{ steps.empreinte.outputs.chemin }}
+          EMPREINTE: ${{ steps.empreinte.outputs.empreinte }}
+          EXECUTION: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          TAG="preuve-$JOUR"
+          # Une publication verrouillée ne se remplace pas : jamais de seconde preuve pour un jour.
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "::error::La publication $TAG existe déjà."
+            exit 1
+          fi
+          CIBLE=$(git -c core.hooksPath=/dev/null -c core.fsmonitor=false rev-parse HEAD)
+          # Brouillon, pièce jointe, puis publication : la procédure recommandée par GitHub pour
+          # qu'aucun fichier ne manque au moment du verrouillage.
+          gh release create "$TAG" "$CHEMIN" --draft --latest=false --target "$CIBLE" \
+            --title "Preuve du fichier publié pour le $JOUR" \
+            --notes "Fichier $CHEMIN publié par l'exécution $EXECUTION, empreinte sha256 $EMPREINTE. Journal des choix, entrée 32."
+          gh release edit "$TAG" --draft=false
+          LU=$(gh api "repos/$GH_REPO/releases/tags/$TAG" --jq '"\(.immutable) \(.assets | length) \(.assets[0].digest)"')
+          echo "Publication lue : $LU"
+          if [ "$LU" != "true 1 sha256:$EMPREINTE" ]; then
+            echo "::error::Publication $TAG non verrouillée ou empreinte différente."
+            exit 1
+          fi
+
+      - name: Ancrer l'empreinte avec OpenTimestamps
+        id: ancrage
+        if: always() && steps.enregistrer.outcome == 'success'
+        env:
+          JOUR: ${{ steps.empreinte.outcome == 'success' && steps.prevoir.outputs.jour || '' }}
+        run: uv run --no-sync python scripts/pipeline/prove.py ancrer --donnees donnees --jour "$JOUR"
+
+      - name: Enregistrer les preuves sur la branche de données
+        if: always() && (steps.ancrage.outcome == 'success' || steps.ancrage.outcome == 'failure')
+        working-directory: donnees
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          g() { git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
+          g add preuves
+          if g diff --cached --quiet; then
+            echo "Aucune preuve nouvelle ou complétée."
+            exit 0
+          fi
+          g config user.name "github-actions[bot]"
+          g config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          g commit -m "Preuves OpenTimestamps, exécution ${{ github.run_id }}"
           AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
           echo "::add-mask::$AUTH"
           g -c http.https://github.com/.extraheader="AUTHORIZATION: basic $AUTH" \
