@@ -120,7 +120,7 @@ Le détail est dans les rapports de la [v0.1](docs/pdf/day-ahead-load_v0.1_Rappo
 | v0.3 | Décision d'achat et coût des écarts, avec les prix des écarts d'ENTSO-E | [Rapport (PDF)](docs/pdf/day-ahead-load_v0.3_Rapport-decision.pdf) |
 | v0.4 | Chaîne quotidienne : prévision publiée chaque jour avant midi, avec sa preuve | [Rapport (PDF)](docs/pdf/day-ahead-load_v0.4_Rapport-chaine-quotidienne.pdf) |
 | v1.0 | Ouverture unique du test et verdict sur les quatre critères | [Rapport (PDF)](docs/pdf/day-ahead-load_v1.0_Rapport-test.pdf) |
-| suite | Chaîne : déclenchement automatique fiable et preuve durable, sans dépense | prochaine étape |
+| v1.1 | Chaîne : déclenchement automatique fiable et preuve durable, sans dépense | prochaine étape |
 
 Chaque version a sa note de décision dans [docs/adr](docs/adr). Le détail des changements est dans le [CHANGELOG](CHANGELOG.md).
 

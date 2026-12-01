@@ -1,4 +1,4 @@
-"""v0.5 : construit la page de démonstration (journal des choix, entrée 30).
+"""v1.0 : construit la page de démonstration (journal des choix, entrée 30).
 
     uv run python scripts/pipeline/build_demo_page.py --donnees donnees --sortie site
 
