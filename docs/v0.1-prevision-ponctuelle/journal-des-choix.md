@@ -808,3 +808,38 @@ MAPE par trimestre ; couverture par saison et par tranche horaire ; tous les ré
 3. **Une seule exécution.** Sa sortie (chiffres agrégés) est commitée telle quelle, avec l'empreinte des données et le commit du script.
 4. **Si une erreur de code est trouvée après l'ouverture** : elle est corrigée dans un commit qui l'explique, le script est relancé une fois, et les deux résultats sont publiés côte à côte, avec la raison. Aucun réglage du modèle, de la fourchette ou de q n'est permis après l'ouverture.
 5. Le rapport et l'ADR de la v1.0 publient chaque critère, réussi ou non.
+
+## 32. Preuve durable de l'heure des prévisions (v1.1, premier chantier) — 01/12/2026, avant le code
+
+Comparaisons sur la validation : 13, inchangé. Cette entrée ne touche ni au modèle, ni à la fourchette, ni à q.
+
+La v1.1 est l'étape appelée « v0.5 » dans l'ADR 0006 et le rapport de la v0.4 (voir l'ADR 0007).
+
+**Constat.** Chaque fichier publié sur la branche `donnees/previsions` porte l'identifiant de son exécution et les heures enregistrées par GitHub. La preuve qu'une prévision précède la consommation repose aujourd'hui sur la fiche de cette exécution, consultable sur l'API publique de GitHub. Depuis le 01/10/2026, GitHub supprime les fiches d'exécution d'un dépôt public après 90 jours au plus, sans réglage possible (annonce de GitHub du 01/10/2026, lue le 01/12/2026). La première prévision, pour le 26/11/2026, perdra sa preuve vers le 23/02/2027. L'historique Git ne la remplace pas : ses dates se règlent à la main.
+
+**Ce qu'il faut prouver.** Pour chaque fichier publié par la chaîne, prévision ou absence motivée : que ce fichier exact, identifié par son empreinte sha256 calculée sur ses octets tels que publiés, existait avant midi, heure de Paris, la veille du jour prévu, ou à défaut avant le début de ce jour. La preuve doit être enregistrée par un tiers, durer sans limite connue, ne rien coûter, et se vérifier sans jeton.
+
+### Options vérifiées le 01/12/2026
+
+- **Publication GitHub verrouillée** (« release » immuable). Une fois publiée, ses pièces jointes ne peuvent plus être modifiées ni supprimées, et son tag ne peut être ni déplacé ni réutilisé, même après suppression de la publication. La procédure recommandée est de créer un brouillon, d'y joindre les fichiers, puis de le publier. L'API publique donne, pour la publication, le champ `immutable`, et pour chaque pièce jointe son empreinte (`digest`) et son heure de dépôt (`created_at`) ; la requête de création n'accepte aucune date. GitHub produit aussi une attestation signée, vérifiable avec l'outil `gh`. Le verrouillage est un réglage du dépôt (Settings, section Releases). Sources : documentation de GitHub sur les publications immuables, sur leur vérification et sur l'API des publications. Non dit par la documentation, à mesurer au premier essai : que le réglage existe pour un dépôt personnel gratuit. Déjà mesuré : bond-terms crée des publications depuis un workflow avec le jeton fourni par GitHub et le droit `contents: write` (publication du 30/11/2026).
+- **OpenTimestamps.** L'empreinte, et elle seule, est envoyée à des serveurs de calendrier gratuits, sans inscription ni clé, qui l'ancrent dans la chaîne de blocs Bitcoin. La preuve est complète après quelques heures (« upgrade ») et atteste que le fichier existait avant l'heure d'un bloc. Outil `opentimestamps-client` 0.8.0 du 27/10/2026, licence LGPL 3.0 ou ultérieure, Python 3.11 et plus. Aucune condition d'utilisation ni limite publiée n'a été trouvée pour les calendriers. La vérification complète demande un nœud Bitcoin, même allégé, chez le vérificateur. Sources : opentimestamps.org, dépôts et page PyPI du projet.
+- **Écartées.** Un horodatage signé par une autorité (norme RFC 3161) : ni les conditions de FreeTSA ni la gratuité durable du service de DigiCert n'ont pu être confirmées. Une capture automatique par l'Internet Archive : aucune condition officielle trouvée pour un usage automatisé.
+
+### Règle
+
+1. **Deux preuves pour chaque fichier publié**, ajoutées à la chaîne quotidienne après la poussée sur la branche de données :
+   - une **publication GitHub verrouillée** par jour livré, de tag `preuve-AAAA-MM-JJ`, qui contient le fichier publié, octet pour octet. C'est la preuve précise : l'heure de dépôt de la pièce jointe, enregistrée par GitHub ;
+   - un **ancrage OpenTimestamps** de l'empreinte du même fichier. C'est la preuve indépendante de GitHub. Le fichier de preuve est écrit sur la branche de données (`preuves/AAAA-MM-JJ.json.ots`), puis complété par une exécution suivante de la chaîne, dès que les calendriers le permettent. Un fichier de preuve n'a pas besoin d'un stockage de confiance : il se vérifie seul, avec le fichier qu'il couvre.
+2. **La preuve ne bloque jamais la prévision.** Elle tourne après la publication. Un échec écrit « preuve manquante » avec sa cause dans le journal de l'exécution, ouvre le ticket d'alerte existant, et ne modifie aucun fichier publié.
+3. **Pas de seconde chance trompeuse.** Une publication n'est créée que si l'empreinte du fichier sur la branche est celle de l'exécution qui l'a publié. Une preuve créée plus tard, par une autre exécution, garde sa propre heure : la vérification la classe alors comme tardive, jamais comme à l'heure.
+4. **Droits.** Seule l'étape qui crée la publication reçoit le jeton, avec `contents: write`, comme l'étape qui pousse. L'appel aux calendriers se fait sans jeton. Le test des workflows est étendu à ces règles.
+5. **Appels réseau.** Par exécution : une publication et une pièce jointe sur GitHub, et au plus 10 requêtes aux calendriers d'OpenTimestamps (ancrage du jour et complément des preuves des jours précédents). Aucun appel dans la CI ni dans les tests, qui utilisent un calendrier factice et une API GitHub simulée.
+6. **Vérification.** Un script lit, sans jeton, chaque fichier de la branche de données et vérifie : la publication existe et est verrouillée ; l'empreinte de la pièce jointe égale celle du fichier ; son heure de dépôt est avant midi la veille, ou sinon avant le jour prévu, ou sinon tardive ; le fichier de preuve OpenTimestamps couvre cette empreinte et indique le bloc. La vérification de ce bloc avec un nœud Bitcoin est documentée, mais pas faite par le script.
+7. **Jours déjà publiés** (du 26/11/2026 à la mise en service) : aucune preuve ne peut être datée après coup. Leur fiche d'exécution sera capturée à la main dans la Wayback Machine de l'Internet Archive, depuis un navigateur, avant le 23/02/2027, et chaque capture sera notée dans un fichier du dépôt. Une seule capture d'essai d'abord, pour vérifier que la page capturée montre bien les heures de l'exécution.
+
+### Critères, jugés sur une semaine d'observation après la mise en service
+
+- **Réussite** : pour chaque jour livré, la publication existe, est verrouillée, et son empreinte égale celle du fichier ; son heure de dépôt suit de moins de 10 minutes la fin de l'étape de prévision ; la preuve OpenTimestamps est complète en moins de 48 heures ; le script de vérification passe depuis une copie neuve du dépôt, sans jeton.
+- **Échec** : un jour sans publication verrouillée, une empreinte différente, ou une preuve OpenTimestamps encore incomplète après 72 heures. Un échec se corrige avant de déclarer le chantier terminé, et il est publié.
+
+**Limites.** La preuve précise reste fournie par GitHub, comme aujourd'hui ; si le dépôt était supprimé, seule la preuve OpenTimestamps resterait, avec une précision de quelques heures. Les jours livrés avant la mise en service n'ont que la capture de leur fiche d'exécution. Le démarrage de la chaîne reste manuel : c'est le second chantier de la v1.1.
