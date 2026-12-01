@@ -1,0 +1,155 @@
+\documentclass[11pt,a4paper]{article}
+
+\newcommand{\rapporttitre}{Verdict sur l'année de test}
+\newcommand{\rapportversion}{v1.0}
+\input{../latex/preambule}
+\usepackage{needspace}
+\usepackage{etoolbox}
+% Laisse un peu plus d'espace entre les mots plutôt que de déborder.
+\setlength{\emergencystretch}{3em}
+% Un titre de section ne reste jamais seul en bas de page.
+\pretocmd{\section}{\needspace{10\baselineskip}}{}{}
+
+\begin{document}
+
+\pagedegarde{Une année jamais vue, ouverte une seule fois : deux objectifs atteints, deux manqués}{1er décembre 2026}{Version 1.0}
+
+\setcounter{tocdepth}{1}
+\tableofcontents
+\newpage
+
+\section*{Synthèse}
+\addcontentsline{toc}{section}{Synthèse}
+
+Un fournisseur d'électricité achète la veille, avant midi, l'énergie que ses clients consommeront le lendemain. Ce projet construit la prévision qu'il pourrait avoir à cette heure-là : la consommation française demi-heure par demi-heure, une fourchette autour de cette prévision, et une règle qui en tire la quantité à acheter. Tout a été mis au point sur les données de mars 2024 à août 2025. L'année suivante, de septembre 2025 à août 2026, a été mise de côté dès le départ, pour juger le résultat une seule fois, sur des données que rien n'avait pu influencer. Ce rapport donne ce jugement.
+
+Les quatre objectifs avaient été fixés avant de construire le moindre modèle :
+
+\begin{itemize}
+  \item \textbf{Précision de la prévision : objectif atteint, de justesse.} 3,14~\% d'erreur moyenne, contre 6,42~\% en répétant simplement la consommation de la semaine précédente : 2,04 fois moins, pour un objectif d'au moins 2 fois moins.
+  \item \textbf{Fiabilité de la fourchette : objectif manqué.} La fourchette censée contenir la consommation réelle 8 fois sur 10 ne l'a contenue que 66~\% du temps, et seulement 44~\% du temps en hiver.
+  \item \textbf{Précision de la fourchette : objectif atteint, nettement.} Elle est 2,3 fois plus précise qu'une fourchette construite à partir de la semaine précédente.
+  \item \textbf{Règle d'achat : objectif manqué, et la perte est certaine.} Pour un fournisseur qui représenterait 1~\% de la consommation française, suivre la règle aurait coûté environ 600\,000~€ de plus sur l'année qu'acheter simplement la prévision centrale.
+\end{itemize}
+
+\aretenir{La prévision disponible à midi est utile : environ deux fois plus juste qu'une méthode simple, sur une année entière jamais vue. Mais sa fourchette sous-estime l'incertitude en hiver et en été, et la règle d'achat qui s'y appuie fait perdre de l'argent : elle est abandonnée. La prévision officielle de RTE, publiée après midi, reste meilleure. Tous ces résultats sont publiés tels quels, y compris les échecs, comme le prévoyait la règle du projet.}
+
+\section{La question posée}
+
+La consommation électrique française varie au fil de la journée, de la semaine et des saisons. Le projet la prévoit pour chaque demi-heure du lendemain avec un modèle d'apprentissage automatique (LightGBM, qui additionne 100 petits arbres de décision), nourri par le calendrier, la prévision météo de la veille et le niveau récent de la consommation. Le modèle est réentraîné chaque mois, uniquement sur la consommation déjà validée par RTE, ce qui arrive avec plusieurs mois de retard.
+
+Le modèle ne donne pas seulement une valeur : il donne une \textbf{fourchette}. Elle est faite de \emph{quantiles} : le quantile 0,1, par exemple, est la valeur sous laquelle la consommation ne devrait tomber qu'une fois sur dix. La fourchette « à 80~\% » va du quantile 0,1 au quantile 0,9 ; elle devrait contenir la consommation réelle 8 fois sur 10. Elle est construite à partir des erreurs passées du modèle, à la même demi-heure, sur les 12 derniers mois.
+
+La \textbf{règle d'achat} choisit dans cette fourchette la quantité à acheter. Elle compare ce que coûte un mégawattheure manquant, payé au prix des écarts fixé par RTE, et un mégawattheure en trop, revendu à perte. Elle a été réglée sur les données de janvier à août 2025, avec un prix de référence fixe de 61,1~€/MWh.
+
+Les quatre critères de réussite, et ceux d'échec, ont été écrits dans la note de décision du cadrage le 14 novembre 2026, avant tout modèle. Ils n'ont jamais été modifiés.
+
+\section{Comment le test a été ouvert}
+
+Ouvrir le test une seule fois n'a de sens que si rien n'a pu être ajusté après coup. La procédure a donc été écrite d'avance, et datée par GitHub :
+
+\begin{enumerate}
+  \item \textbf{Vérifier les données sans regarder aucune erreur} : 17\,515 demi-heures de consommation validée sur 17\,520. Les 5 manquantes (l'heure du changement d'heure du 26 octobre 2025, qui existe deux fois, et une demi-heure absente le 1er janvier 2026) sont exclues de toutes les comparaisons. Les prix des écarts couvrent toute l'année.
+  \item \textbf{Écrire le protocole} : il rassemble ce que les notes de décision avaient déjà fixé, sans rien ajouter, et il est publié sur GitHub avant l'ouverture.
+  \item \textbf{Essayer le programme sur les données de mise au point} : il devait y retrouver exactement les chiffres déjà publiés. Il les a retrouvés.
+  \item \textbf{Ouvrir, une seule fois}, et publier le résultat sans y toucher.
+\end{enumerate}
+
+Deux incidents sont survenus, et sont publiés. Le premier lancement s'est arrêté à l'entraînement du premier modèle, \textbf{avant tout calcul de résultat} : une sécurité écrite pendant la mise au point refusait d'apprendre sur des mois de l'année de test, alors que la procédure prévoit justement d'apprendre sur les mois déjà validés. Elle a été corrigée, sans rien changer au modèle, et le programme relancé. Ensuite, une phrase générée automatiquement décrivait mal l'un des intervalles (elle parlait d'un « gain » négatif) ; seule la phrase était fausse, les chiffres sont justes.
+
+Chaque écart publié est accompagné d'un \textbf{intervalle à 95~\%}. On le calcule en tirant au hasard des semaines entières de l'année, 10\,000 fois, et en recalculant l'écart à chaque tirage : il donne la plage dans laquelle l'écart aurait pu tomber avec des données un peu différentes. Un écart n'est dit « démontré » que si toute cette plage est du bon côté.
+
+Une précision s'applique à tous les résultats : pour environ 8 mois sur 12, les prévisions météo archivées ont été recalculées après coup par ECMWF avec une version plus récente de son modèle. Elles pourraient être un peu meilleures que celles disponibles à l'époque, ce qui avantagerait légèrement la prévision.
+
+\section{La prévision}
+
+L'erreur moyenne (en pourcentage de la consommation réelle, la \emph{MAPE}) est de \textbf{3,14~\%} sur l'année, contre 6,42~\% pour la méthode qui répète la consommation de la semaine précédente. Le rapport des deux est de 0,489 : l'objectif demandait au plus 0,5. Il est atteint, mais sans marge : avec des données un peu différentes, le rapport irait de 0,398 à 0,601, c'est-à-dire de 2,51 à 1,66 fois moins d'erreur. Même dans le cas défavorable, il resterait dans la zone « insuffisant » du cadrage, pas dans la zone d'échec.
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\linewidth}{Yr}
+\toprule
+\textbf{Période} & \textbf{Erreur moyenne} \\
+\midrule
+Septembre 2025 & 2,31~\% \\
+Octobre à décembre 2025 & 2,69~\% \\
+Janvier à mars 2026 & \textbf{3,81~\%} \\
+Avril à juin 2026 & 2,88~\% \\
+Juillet et août 2026 & \textbf{3,62~\%} \\
+\midrule
+Année de test & 3,14~\% \\
+Mise au point (mars 2024 à août 2025) & 2,67~\% \\
+\bottomrule
+\end{tabularx}
+\caption{Erreur moyenne de la prévision par période. En moyenne, la prévision surestime la consommation de 298~MW.}
+\end{table}
+
+La prévision est moins bonne que pendant la mise au point (2,67~\%). C'était attendu : la période de mise au point avait servi à comparer 13 variantes, ce qui rend son score un peu flatteur. L'hiver et l'été sont les plus difficiles.
+
+\textbf{Face à RTE.} La prévision de RTE pour le lendemain, publiée après midi, donc trop tard pour décider, fait 2,62~\% : 0,53 point de mieux que ce projet, un écart qui ne s'explique pas par le hasard. Pendant la mise au point, les deux étaient à égalité. Les versions de la prévision de RTE corrigées de son erreur récente font 1,87~\% et 1,65~\%. RTE dispose d'informations que ce projet n'a pas à midi : sa prévision sert de point de comparaison, pas d'objectif.
+
+\section{La fourchette}
+
+La fourchette à 80~\% a contenu la consommation réelle \textbf{66,1~\%} du temps, au lieu de 75 à 85~\% ; celle à 95~\%, \textbf{86,3~\%} du temps, au lieu de 92 à 98~\%. Elle est trop étroite : elle annonce plus de certitude qu'il n'y en a.
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\linewidth}{Yrr}
+\toprule
+\textbf{Saison} & \textbf{Fourchette à 80~\%} & \textbf{Fourchette à 95~\%} \\
+\midrule
+Automne & 83,7~\% & 97,5~\% \\
+Hiver & \textbf{44,1~\%} & \textbf{76,5~\%} \\
+Printemps & 81,1~\% & 95,9~\% \\
+Été & \textbf{55,3~\%} & \textbf{75,3~\%} \\
+\bottomrule
+\end{tabularx}
+\caption{Part du temps où la consommation réelle est tombée dans la fourchette. Attendu : entre 75 et 85~\% pour la fourchette à 80~\%, entre 92 et 98~\% pour celle à 95~\%.}
+\end{table}
+
+La fourchette est juste à l'automne et au printemps, et nettement trop étroite en hiver et en été. Le défaut touche toutes les heures de la journée : par tranche de 3 heures, la fourchette à 80~\% contient la consommation de 60,6~\% du temps (de 0~h à 3~h) à 73,4~\% du temps (de 12~h à 15~h), jamais 75~\%.
+
+En revanche, elle est \textbf{précise}. Le score qui juge un ensemble de quantiles, en pénalisant à la fois une fourchette trop large et une fourchette qui rate la consommation, vaut 377,5~MW pour ce projet, contre 876,8~MW pour une fourchette construite à partir de la semaine précédente : 2,3 fois mieux, un écart démontré. Cette fourchette de référence, beaucoup plus large, contient la consommation 81,6~\% du temps : elle est fiable, mais peu utile.
+
+\textbf{Pourquoi la fourchette est-elle trop étroite ?} Sa largeur varie peu d'une saison à l'autre (de 3\,840 à 4\,480~MW pour la fourchette à 80~\%), alors que l'erreur réelle double presque (son score passe de 239~MW à l'automne à 523~MW en hiver). Deux explications sont possibles, sans que les données permettent de trancher. D'abord, la fourchette est calculée sur les erreurs des 12 derniers mois déjà validés, avec plusieurs mois de retard : elle ne suit pas une erreur qui change de saison en saison. Ensuite, l'été de l'année de test suit un changement de version de la prévision météo d'ECMWF, le 13 mai 2026 : en été, la fourchette contenait la consommation 75,6~\% du temps pendant la mise au point, contre 55,3~\% sur l'année de test.
+
+\section{La règle d'achat}
+
+Pour un fournisseur qui représenterait 1~\% de la consommation française, le coût des écarts sur l'année est de 1,97 million d'euros en achetant la prévision centrale, et de \textbf{2,57 millions en suivant la règle}, soit 597\,758~€ de plus (+30~\% sur le coût des écarts, 0,13~€ par mégawattheure consommé). Avec des données un peu différentes, le surcoût irait de 14\,794~€ à 1\,213\,833~€ : c'est une perte dans tous les cas.
+
+Ces montants sont indicatifs : ils reposent sur un prix de référence fixe de 61,1~€/MWh, alors que le vrai prix du marché de la veille change à chaque heure et n'est pas disponible sous licence ouverte. Mais le sens du résultat est net : la règle, réglée sur la mise au point, n'a pas tenu sur une année nouvelle. Elle s'appuie sur une fourchette trop étroite en hiver et en été, et sur un prix fixe dont la v0.3 avait déjà montré qu'il décidait du résultat.
+
+La règle est donc \textbf{abandonnée} : la page de démonstration n'affiche plus de quantité à acheter, et dit pourquoi.
+
+\section{Les prédictions écrites avant l'ouverture}
+
+Les rapports précédents avaient écrit trois prédictions, pour qu'on puisse les vérifier :
+
+\begin{itemize}
+  \item \emph{« La fourchette sera trop étroite en hiver »} : \textbf{confirmé}, et plus fortement que prévu (44~\% au lieu de 66~\% pendant la mise au point).
+  \item \emph{« La fourchette sera trop large en été »} : \textbf{démenti}. Elle est aussi trop étroite en été.
+  \item \emph{« La règle d'achat ne se distinguera pas de l'achat de la prévision centrale, ou échouera »} : \textbf{confirmé}, elle échoue.
+\end{itemize}
+
+\section{Ce que le projet peut affirmer}
+
+Sur une année entière jamais utilisée pour le régler, et avec la précision sur la météo rejouée, une prévision disponible à midi la veille fait 3,14~\% d'erreur, environ deux fois moins qu'une méthode simple. Sa fourchette est 2,3 fois plus précise qu'une fourchette simple, mais elle n'est pas fiable en hiver et en été. La règle d'achat a coûté plus cher que d'acheter la prévision centrale. La prévision de RTE, publiée après midi, reste meilleure.
+
+Le résultat le plus utile est peut-être le plus négatif : une fourchette calée sur les erreurs passées doit suivre les saisons, sinon elle rassure à tort au moment où l'incertitude est la plus grande, et une décision d'achat qui s'y fie coûte cher.
+
+\section{Limites}
+
+\begin{itemize}
+  \item \textbf{Une seule année de test} : un hiver, un été. D'autres années pourraient donner d'autres chiffres.
+  \item \textbf{La météo rejouée} sur environ 8 mois sur 12 peut avantager légèrement la prévision.
+  \item \textbf{Le portefeuille est la France entière}, mise à l'échelle : un vrai portefeuille de clients, plus petit, varie davantage.
+  \item \textbf{Les montants en euros} dépendent d'un prix de référence fixe : ils donnent un ordre de grandeur, pas un coût réel.
+\end{itemize}
+
+\section{Suite}
+
+Le modèle évalué ne sera plus modifié : toute amélioration serait un nouveau travail, à juger sur des données qui n'ont servi à rien ici. Les prévisions publiées chaque jour depuis le 26 novembre 2026 forment ce nouveau test, en conditions réelles ; elles seront évaluées mois par mois dès que RTE aura validé la consommation de ces jours. Les pistes : une fourchette qui suit les saisons, la correction du biais saisonnier de la prévision, et, si un prix du marché de la veille devient disponible sous licence ouverte, une nouvelle règle d'achat. Côté chaîne quotidienne, la version suivante (v0.5) cherche un démarrage automatique fiable et une façon de conserver la preuve de l'heure de chaque prévision au-delà des 90 jours pendant lesquels GitHub la garde.
+
+Le détail est dans la note de décision ADR 0007 et dans le journal des choix (entrée 31) ; les chiffres viennent de \nolinkurl{scripts/evaluation/open_test.py}, dont le résultat est dans \nolinkurl{docs/v1.0-test/data/ouverture-test.json}.
+
+\end{document}
