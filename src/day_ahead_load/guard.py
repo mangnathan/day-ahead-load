@@ -15,7 +15,7 @@ import pandas as pd
 
 TEST_FIRST = date(2025, 9, 1)
 TEST_LAST = date(2026, 8, 31)
-# Ouvert le 01/12/2026, une seule fois, selon le protocole de l'entrée 31 (accord de Nathan).
+# Ouvert le 01/12/2026, une seule fois, selon le protocole de l'entrée 31 (sur accord explicite).
 TEST_OPEN = True
 
 

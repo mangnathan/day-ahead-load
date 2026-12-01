@@ -804,7 +804,7 @@ MAPE par trimestre ; couverture par saison et par tranche horaire ; tous les ré
 ### Mécanique
 
 1. Un script d'ouverture unique, commité avant l'ouverture. Essayé d'abord **à blanc sur la validation** : il doit y redonner les chiffres déjà publiés (MAPE 2,667 % ; couvertures 77,5 % et 94,2 % ; pinball 288 MW contre 831 MW ; écart de coût de l'achat au quantile q de −599 € sur janvier-août 2025) ; sinon, il est corrigé avant toute ouverture.
-2. Un commit dédié passe `guard.TEST_OPEN` à `True`, avec l'accord explicite de Nathan.
+2. Un commit dédié passe `guard.TEST_OPEN` à `True`, sur accord explicite.
 3. **Une seule exécution.** Sa sortie (chiffres agrégés) est commitée telle quelle, avec l'empreinte des données et le commit du script.
 4. **Si une erreur de code est trouvée après l'ouverture** : elle est corrigée dans un commit qui l'explique, le script est relancé une fois, et les deux résultats sont publiés côte à côte, avec la raison. Aucun réglage du modèle, de la fourchette ou de q n'est permis après l'ouverture.
 5. Le rapport et l'ADR de la v1.0 publient chaque critère, réussi ou non.
