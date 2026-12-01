@@ -2,13 +2,25 @@
 
 Les évolutions notables du projet sont notées ici, selon le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque version correspond à une étape du projet et porte un tag Git (`v0.0`, `v0.1`, etc.).
 
-## [Non publié]
+## [v1.0] — 2026-12-01
+
+Ouverture unique de l'année de test (du 01/09/2025 au 31/08/2026) et verdict sur les quatre critères fixés avant tout modèle (ADR 0007). Précision de la prévision atteinte de justesse (3,14 %, 2,04 fois moins d'erreur que de répéter la semaine précédente) ; fourchette précise mais trop étroite (66,1 % et 86,3 % au lieu de 80 % et 95 %) ; règle d'achat plus chère que la prévision centrale, abandonnée. Étiquette de tous les résultats : météo prévue rejouée sur environ 8 mois sur 12, avantage possible.
 
 ### Ajouté
+- Protocole d'ouverture du test (journal des choix, entrée 31), écrit avant le script et poussé avant toute ouverture, avec la formulation en clair des verdicts.
+- Script d'ouverture du test (`scripts/evaluation/open_test.py`) : essai à blanc sur la validation qui retrouve exactement les chiffres publiés, puis exécution unique sur le test, qui refuse de réécrire son résultat. Résultat commité tel quel dans `docs/v1.0-test/data/ouverture-test.json`, avec les compléments par trimestre, saison, tranche horaire et l'écart à chaque référence.
+- ADR 0007 et rapport de la v1.0 : déroulement de l'ouverture, verdicts, prédictions écrites avant le test (deux confirmées, une démentie), deux hypothèses sur la fourchette, ce que le projet peut affirmer.
 - Page de démonstration (journal des choix, entrée 30) : la prévision du lendemain avec sa fourchette, le volume d'achat pour un fournisseur à 1 % de part de marché, l'historique des prévisions avec le lien vers leur preuve GitHub, et un tableau de fiabilité mois par mois en conditions réelles, vide tant que la consommation validée n'est pas publiée. Site fixe sur GitHub Pages, sans JavaScript ni cookie ; construit par un job sans droit d'écriture et publié par un job séparé. En ligne depuis le 30/11/2026 à l'adresse https://mangnathan.github.io/day-ahead-load/, lien en tête du README.
 
 ### Modifié
-- Figure du README : le titre donne le message (2,3 fois moins d'erreur que de répéter la semaine précédente, au moment d'acheter), les prévisions disponibles à midi sont séparées de celles de RTE, publiées après midi, et les libellés sont en mots simples. Les chiffres ne changent pas.
+- Garde du test ouvert (`guard.TEST_OPEN`). Une fois le test ouvert, les mois du test déjà publiés entrent dans l'apprentissage des modèles mensuels, jamais au-delà de la fin du mois M − 4 ; un test le vérifie.
+- Page de démonstration après le verdict : plus de volume d'achat, remplacé par « Règle d'achat invalidée sur l'année de test », avec son coût indicatif ; la couverture de la fourchette en hiver et en été sur le test ; la fiabilité citée sur le test (3,14 %), puis sur la validation. Le modèle figé et le format des fichiers publiés ne changent pas.
+- Figure du README : le titre donne le message, les prévisions disponibles à midi sont séparées de celles de RTE, publiées après midi, et les libellés sont en mots simples. Elle montre désormais l'année de test (3,14 %, 2,04 fois moins d'erreur que de répéter la semaine précédente) au lieu de la validation.
+- README : état de la v1.0, verdict du test en tête des résultats, limites et résumé anglais mis à jour.
+
+### Corrigé
+- La phrase en clair de la décision d'achat parlait d'« un gain de −14 794 € » quand tout l'intervalle est une perte. Le générateur de phrases est corrigé ; le fichier de résultats du test reste tel quel, et la phrase juste est dans l'ADR 0007.
+- Premier lancement du test arrêté avant tout résultat : une sécurité refusait toute ligne du test à l'entraînement, contrairement au protocole. Corrigée sans toucher au modèle, à la fourchette ni à q.
 
 ## [v0.4] — 2026-11-30
 

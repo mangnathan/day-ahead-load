@@ -4,13 +4,13 @@
 
 **Prévoir la consommation électrique française du lendemain, demi-heure par demi-heure, avec les seules données disponibles au moment où un fournisseur doit acheter.**
 
-**[Voir la prévision de demain, en ligne](https://mangnathan.github.io/day-ahead-load/)** : la courbe de la journée avec sa fourchette, le volume à acheter et l'historique des prévisions, avec la preuve de leur heure. Page mise à jour à chaque prévision.
+**[Voir la prévision de demain, en ligne](https://mangnathan.github.io/day-ahead-load/)** : la courbe de la journée avec sa fourchette, l'historique des prévisions avec la preuve de leur heure, et ce que le test a montré de leur fiabilité. Page mise à jour à chaque prévision.
 
-État : la prévision ponctuelle (v0.1), son incertitude (v0.2) et la décision d'achat (v0.3) sont mesurées sur la période de validation. Depuis le 25/11/2026, la chaîne quotidienne (v0.4) publie chaque jour la prévision du lendemain sur la branche [`donnees/previsions`](https://github.com/mangnathan/day-ahead-load/tree/donnees/previsions), avec la preuve qu'elle précède la consommation ; elle est lancée à la main jusqu'à la v0.5. La période de test reste fermée jusqu'à la v1.0.
+État : v1.0 terminée. L'année de test, tenue fermée depuis le début du projet, a été ouverte une seule fois le 01/12/2026 et a donné son verdict : la prévision tient son objectif, de justesse ; sa fourchette est précise mais trop étroite en hiver et en été ; la règle d'achat a coûté plus cher que la prévision centrale et est abandonnée. Depuis le 25/11/2026, la chaîne quotidienne publie chaque jour la prévision du lendemain sur la branche [`donnees/previsions`](https://github.com/mangnathan/day-ahead-load/tree/donnees/previsions), avec la preuve qu'elle précède la consommation ; elle est lancée à la main en attendant un déclenchement automatique fiable.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/mape-validation-sombre.svg">
-  <img alt="À midi, au moment d'acheter, day-ahead-load fait 2,3 fois moins d'erreur que de répéter la semaine précédente. Erreur moyenne sur la validation : parmi les prévisions disponibles à midi, day-ahead-load 2,67 %, répéter la semaine précédente 6,04 %, répéter l'an dernier 6,34 % ; parmi celles de RTE, publiées après midi, 2,58 % brute, 1,92 % et 1,72 % corrigées" src="docs/images/mape-validation-clair.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/mape-test-sombre.svg">
+  <img alt="Sur une année jamais vue, à midi, day-ahead-load fait 2,04 fois moins d'erreur que de répéter la semaine précédente. Erreur moyenne sur l'année de test : parmi les prévisions disponibles à midi, day-ahead-load 3,14 %, répéter la semaine précédente 6,42 %, répéter l'an dernier 6,29 % ; parmi celles de RTE, publiées après midi, 2,62 % brute, 1,87 % et 1,65 % corrigées" src="docs/images/mape-test-clair.svg">
 </picture>
 
 ## Le problème
@@ -23,9 +23,30 @@ Le projet se met à la place d'un fournisseur dont les clients consomment comme 
 
 ## Résultats
 
-Mesurés sur la période de validation, du 15/03/2024 au 31/08/2025, avec la météo telle qu'elle était prévue la veille.
+L'erreur de la prévision est mesurée par la MAPE : l'écart moyen entre prévision et consommation réelle, en pourcentage de la consommation. Les intervalles à 95 % entre crochets disent ce que donneraient les mêmes données découpées autrement : l'année est rejouée 10 000 fois en tirant au hasard des semaines entières. Un écart est dit sûr quand tout son intervalle est du même côté de zéro.
 
-**La prévision**, réentraînée chaque mois sur les seuls jours déjà publiés. L'erreur est mesurée par la MAPE, l'écart moyen entre prévision et consommation réelle, en pourcentage de la consommation :
+### Sur l'année de test : le verdict de la v1.0
+
+L'année de test, du 01/09/2025 au 31/08/2026, n'a servi à aucun choix. Elle a été ouverte une seule fois, le 01/12/2026, selon un protocole publié avant l'ouverture, et jugée sur quatre critères fixés avant tout modèle ([note de cadrage](docs/adr/0001-cadrage.md)).
+
+| Critère | Objectif fixé d'avance | Résultat sur le test | Verdict |
+|---|---|---|---|
+| Précision de la prévision | Au moins 2 fois moins d'erreur que de répéter la semaine précédente | 3,14 % contre 6,42 %, soit 2,04 fois moins [1,66 ; 2,51] | **Atteint, de justesse** |
+| Fiabilité de la fourchette | La fourchette à 80 % contient la consommation 75 à 85 % du temps, celle à 95 %, 92 à 98 % | 66,1 % et 86,3 % | **Manqué** |
+| Précision de la fourchette | Meilleure que la fourchette construite à partir de la semaine précédente | 2,3 fois meilleure, écart sûr | **Atteint** |
+| Décision d'achat | Coûter moins cher que d'acheter la prévision centrale | 597 758 € de plus sur l'année [+14 794 ; +1 213 833] | **Manqué, perte sûre** |
+
+- **La prévision** fait mieux que toutes les méthodes disponibles à midi, avec plus de deux fois moins d'erreur que de répéter la semaine précédente ou l'an dernier, mais sans marge : avec un autre découpage, le rapport pourrait tomber à 1,66. Elle se dégrade de janvier à mars (3,81 %) et en juillet et août (3,62 %), et prévoit en moyenne 298 MW de trop. La prévision brute de RTE, publiée après midi, fait 2,62 %, soit 0,53 point de moins [0,06 ; 1,01] : un écart qui n'était pas mesurable sur la validation l'est sur le test.
+- **La fourchette** est juste à l'automne et au printemps, mais elle n'a contenu la consommation que 44 % du temps en hiver et 55 % en été, pour 80 % promis. Sa largeur change peu d'une saison à l'autre alors que l'erreur double presque : elle ne s'élargit pas quand il le faudrait. Sa précision reste bien meilleure que celle d'une fourchette simple, qui est juste mais près de trois fois plus large. Le rapport avance deux explications possibles, non démontrées.
+- **La règle d'achat** est abandonnée. Pour un fournisseur à 1 % de part de marché, le coût des écarts passe de 1,97 million d'euros en achetant la prévision centrale à 2,57 millions en suivant la règle, soit environ 0,13 € de plus par MWh consommé. Ces montants sont indicatifs : ils reposent sur un prix de référence fixe de 61,1 €/MWh. La page en ligne n'affiche plus de volume à acheter.
+
+Réserve qui vaut pour tous ces chiffres : sur environ 8 mois sur 12, la météo prévue vient de calculs rejoués après coup par ECMWF, qui peuvent être un peu meilleurs que les prévisions publiées à l'époque. Le premier lancement du test s'est arrêté sur une erreur du script, avant tout résultat, et une phrase du fichier de résultats était fausse alors que les chiffres sont justes : les deux incidents sont décrits dans le [rapport de la v1.0](docs/pdf/day-ahead-load_v1.0_Rapport-test.pdf) et dans sa [note de décision](docs/adr/0007-test-v1-0.md).
+
+### Sur la validation : les choix des versions v0.1 à v0.3
+
+Mesurés sur la période de validation, du 15/03/2024 au 31/08/2025, avec la météo telle qu'elle était prévue la veille. Ces chiffres ont servi à choisir le modèle, la fourchette et la règle d'achat.
+
+**La prévision**, réentraînée chaque mois sur les seuls jours déjà publiés :
 
 | | MAPE | Référence − modèle, en points (intervalle à 95 %) |
 |---|---|---|
@@ -42,11 +63,15 @@ Mesurés sur la période de validation, du 15/03/2024 au 31/08/2025, avec la mé
 
 **La fourchette** : intervalles à 80 % et 95 % calibrés sur l'année de validation (77,5 % et 94,2 %), trop étroits en hiver (65,8 % et 88,2 %). Mesurée du 02/09/2024 au 31/08/2025, premiers jours qui disposent de 90 jours d'erreurs publiées.
 
-**La décision d'achat** : avec un prix de référence fixe, acheter au quantile du vendeur de journaux ne se distingue pas d'un achat à la prévision centrale sur la validation ; la décision est très sensible à ce prix (voir le rapport).
+**La décision d'achat** : avec un prix de référence fixe, acheter au quantile du vendeur de journaux ne se distinguait pas d'un achat à la prévision centrale sur la validation ; la décision est très sensible à ce prix.
 
-**La chaîne quotidienne**, observée du 25 au 30/11/2026 : chacun des 6 jours a reçu sa prévision, sans absence ni erreur, en 31 secondes à 2 minutes 20 de calcul. Le démarrage automatique programmé sur GitHub est parti chaque jour avec 8 à 10 heures de retard : toutes les prévisions ont donc été lancées à la main, et 3 sur 6 sont arrivées après midi.
+Ces chiffres étaient optimistes, comme prévu : treize modèles ont été comparés sur cette même période. Sur le test, l'erreur passe de 2,67 % à 3,14 %, et l'écart à la semaine précédente de 2,3 à 2,04 fois moins d'erreur.
 
-Ces chiffres sont probablement optimistes : treize modèles ont été comparés sur cette même période, la météo prévue de la validation est en partie rejouée par ECMWF, et le naïf à 7 jours lit des données qu'un fournisseur n'aurait pas encore. Les critères de réussite, fixés avant toute modélisation, se jugent sur la période de test, ouverte une seule fois en v1.0. Le détail est dans les rapports de la [v0.1](docs/pdf/day-ahead-load_v0.1_Rapport-prevision-ponctuelle.pdf), de la [v0.2](docs/pdf/day-ahead-load_v0.2_Rapport-incertitude.pdf), de la [v0.3](docs/pdf/day-ahead-load_v0.3_Rapport-decision.pdf) et de la [v0.4](docs/pdf/day-ahead-load_v0.4_Rapport-chaine-quotidienne.pdf) (PDF).
+### La chaîne quotidienne
+
+Observée du 25 au 30/11/2026 : chacun des 6 jours a reçu sa prévision, sans absence ni erreur, en 31 secondes à 2 minutes 20 de calcul. Le démarrage automatique programmé sur GitHub est parti chaque jour avec 8 à 10 heures de retard : toutes les prévisions ont donc été lancées à la main, et 3 sur 6 sont arrivées après midi.
+
+Le détail est dans les rapports de la [v0.1](docs/pdf/day-ahead-load_v0.1_Rapport-prevision-ponctuelle.pdf), de la [v0.2](docs/pdf/day-ahead-load_v0.2_Rapport-incertitude.pdf), de la [v0.3](docs/pdf/day-ahead-load_v0.3_Rapport-decision.pdf), de la [v0.4](docs/pdf/day-ahead-load_v0.4_Rapport-chaine-quotidienne.pdf) et de la [v1.0](docs/pdf/day-ahead-load_v1.0_Rapport-test.pdf) (PDF).
 
 ## Comment ça marche
 
@@ -60,25 +85,27 @@ Ces chiffres sont probablement optimistes : treize modèles ont été comparés 
 3. **Rien de postérieur à midi la veille.** Un test remplace par une valeur absurde toute donnée publiée après l'heure de décision, et vérifie que la prévision ne change pas. Quand un calcul météo manque, le précédent prend le relais, et chaque cas est enregistré.
 4. **Le modèle.** LightGBM, un modèle d'apprentissage automatique qui additionne 100 petits arbres de décision, avec ses réglages par défaut et une graine aléatoire fixée pour que chaque calcul soit reproductible, entraîné depuis 2017. Il est réentraîné au début de chaque mois sur les seuls jours déjà publiés en consolidé : le modèle du mois M apprend jusqu'à la fin du mois M − 4, et un test refuse toute ligne plus récente.
 5. **La fourchette.** Elle est donnée par des quantiles : le quantile 0,1, par exemple, est la valeur sous laquelle la consommation ne devrait tomber qu'une fois sur dix. Chaque quantile ajoute à la prévision le quantile des erreurs passées de la même demi-heure, publiées avant midi la veille, sur 12 mois au plus. Les intervalles à 80 % et à 95 % vont des quantiles 0,1 à 0,9 et 0,025 à 0,975.
-6. **La décision d'achat.** Le niveau d'achat suit la règle du vendeur de journaux : il compare ce que coûte un MWh manquant et un MWh en trop, au vu des prix des écarts de RTE publiés par ENTSO-E et d'un prix de référence fixe. Chaque écart est ensuite chiffré au prix de sa période de règlement.
+6. **La décision d'achat.** Le niveau d'achat suit la règle du vendeur de journaux : il compare ce que coûte un MWh manquant et un MWh en trop, au vu des prix des écarts de RTE publiés par ENTSO-E et d'un prix de référence fixe. Chaque écart est ensuite chiffré au prix de sa période de règlement. Le test a invalidé cette règle : elle est gardée dans les fichiers publiés pour la trace, mais n'est plus présentée comme une aide à la décision.
 7. **La chaîne quotidienne.** Chaque jour, avant midi, une tâche exécutée par GitHub Actions, le service d'automatisation de GitHub, prévoit le lendemain. Elle utilise un modèle, une fourchette et un quantile d'achat figés à la fin de la validation, qui ne lisent aucune consommation de l'année de test. Elle publie une seule prévision par jour, jamais réécrite, ou une absence motivée si une donnée manque. Pour prouver que la prévision précède la consommation, chaque fichier porte l'identifiant et les heures de l'exécution, enregistrés par GitHub et impossibles à modifier, ainsi que l'empreinte de son contenu, une signature qui change si un seul caractère change. La date d'un enregistrement dans l'historique du code, elle, se règle à la main et ne prouve rien.
 
 ## Méthode
 
 - **Un cadre fixé avant de modéliser.** Le besoin, les données, les références à battre, le découpage dans le temps et les critères de réussite et d'échec ont été écrits avant tout modèle ([ADR 0001](docs/adr/0001-cadrage.md)).
-- **Un test ouvert une seule fois.** L'entraînement s'arrête au 14/03/2024, la validation au 31/08/2025. Le test, du 01/09/2025 au 31/08/2026, ne sera lu qu'en v1.0.
+- **Un test ouvert une seule fois.** L'entraînement s'arrête au 14/03/2024, la validation au 31/08/2025. Le test, du 01/09/2025 au 31/08/2026, est resté fermé jusqu'au 01/12/2026, protégé par un garde dans le code. Son protocole a été écrit et publié avant l'ouverture, avec un essai à blanc sur la validation qui retrouve exactement les chiffres déjà publiés ; le résultat est commité tel quel, et rien n'a été réglé après l'ouverture.
 - **Chaque choix a sa règle, écrite avant le calcul.** Le [journal des choix](docs/v0.1-prevision-ponctuelle/journal-des-choix.md) note, date et commite chaque règle avant le calcul qui la tranche. Il compte aussi les modèles évalués sur la validation, treize à ce jour, parce que chaque comparaison rend le score de validation un peu plus flatteur.
 - **Un gain doit sortir du bruit.** Un modèle plus complexe n'est retenu que s'il gagne plus de 1 % et si l'intervalle de confiance à 95 % de la différence, obtenu en tirant au hasard des semaines entières, ne contient pas 0. Cette règle a écarté une correction de la météo qui gagnait 1,6 %.
 - **Des références étiquetées.** Chaque référence est dite réaliste, optimiste ou avantagée selon les données qu'elle utilise. La prévision de RTE est comparée, jamais visée.
 
 ## Limites
 
-- Les résultats portent sur la validation, qui a servi aux choix : ils sont optimistes, et seul le test les confirmera.
-- Les prévisions météo archivées de mars à novembre 2024 sont des calculs rejoués par ECMWF, et rien n'établit que celles de novembre 2024 à mai 2026 soient les prévisions publiées à l'époque.
+- Le verdict repose sur une seule année de test. La précision de la prévision passe l'objectif sans marge : une autre année pourrait la placer juste en dessous.
+- Les prévisions météo archivées de mars à novembre 2024 sont des calculs rejoués par ECMWF, et rien n'établit que celles de novembre 2024 à mai 2026 soient les prévisions publiées à l'époque. Le test en dépend sur environ 8 mois sur 12.
 - Le portefeuille est la consommation nationale mise à l'échelle. Un vrai portefeuille, plus petit, varie davantage.
 - Les vacances scolaires et le calendrier propre à l'Alsace-Moselle ne sont pas dans le modèle.
 - Le biais par temps froid n'a pas d'explication établie, et les deux pires jours de la validation tombent sur les deux premiers jours de l'archive de météo prévue, où la température lissée sur 72 heures manque.
-- Les intervalles sont trop étroits en hiver sur la validation, faute d'erreurs d'hiver dans leur fenêtre de calibration. Sur le test, ils mélangeront les saisons : on s'attend à une couverture trop basse en hiver et trop haute en été.
+- La fourchette n'est pas fiable en hiver ni en été. La prédiction écrite avant le test annonçait une fourchette trop étroite en hiver, ce qui s'est confirmé, mais trop large en été, ce qui a été démenti. La corriger serait un nouveau projet, à juger sur des données qui n'ont pas servi ici.
+- La règle d'achat est invalidée : un prix de référence fixe ne suffit pas pour décider. Il faudrait au moins le prix du marché de la veille, sous une licence qui permette de le réutiliser.
+- Le modèle de la chaîne quotidienne reste celui figé à la fin de la validation, avec sa fourchette : aucun réglage n'a suivi l'ouverture du test.
 - La chaîne quotidienne ne démarre pas encore seule à l'heure : le démarrage programmé sur GitHub arrive trop tard, et une personne la lance chaque matin.
 - GitHub supprime les traces d'exécution d'un dépôt public après 90 jours au plus. La preuve que chaque prévision précède la consommation devra être archivée autrement avant le 23/02/2027.
 - La consommation consolidée est publiée sur la plateforme ODRÉ plus tard que prévu. En décembre 2026, le niveau des 52 semaines s'arrête donc un mois plus tôt que celui avec lequel le modèle a été validé, et chaque prévision concernée le signale.
@@ -92,8 +119,8 @@ Ces chiffres sont probablement optimistes : treize modèles ont été comparés 
 | v0.2 | Incertitude : réentraînement mensuel, intervalles à 80 % et 95 % | [Rapport (PDF)](docs/pdf/day-ahead-load_v0.2_Rapport-incertitude.pdf) |
 | v0.3 | Décision d'achat et coût des écarts, avec les prix des écarts d'ENTSO-E | [Rapport (PDF)](docs/pdf/day-ahead-load_v0.3_Rapport-decision.pdf) |
 | v0.4 | Chaîne quotidienne : prévision publiée chaque jour avant midi, avec sa preuve | [Rapport (PDF)](docs/pdf/day-ahead-load_v0.4_Rapport-chaine-quotidienne.pdf) |
-| v0.5 | Déclenchement automatique fiable et preuve durable, sans dépense | prochaine étape |
-| v1.0 | Ouverture unique du test et bilan | prévu |
+| v1.0 | Ouverture unique du test et verdict sur les quatre critères | [Rapport (PDF)](docs/pdf/day-ahead-load_v1.0_Rapport-test.pdf) |
+| suite | Chaîne : déclenchement automatique fiable et preuve durable, sans dépense | prochaine étape |
 
 Chaque version a sa note de décision dans [docs/adr](docs/adr). Le détail des changements est dans le [CHANGELOG](CHANGELOG.md).
 
@@ -158,6 +185,11 @@ uv run python scripts/decision/compute_purchase.py
 uv run python scripts/pipeline/freeze_artefacts.py
 uv run python scripts/pipeline/observation_summary.py --jusqu-au 2026-11-30
 
+# v1.0 : essai à blanc sur la validation, qui doit retrouver les chiffres publiés.
+# L'ouverture du test (--periode test) a déjà eu lieu : le script refuse d'écraser
+# docs/v1.0-test/data/ouverture-test.json.
+uv run python scripts/evaluation/open_test.py --periode validation
+
 # Figure et schéma de ce README, puis rapports
 uv run python scripts/docs/readme_figure.py
 uv run python scripts/docs/readme_diagram.py
@@ -166,6 +198,7 @@ cd ../v0.1-prevision-ponctuelle && tectonic -X compile v0.1-rapport-prevision-po
 cd ../v0.2-incertitude && tectonic -X compile v0.2-rapport-incertitude.tex
 cd ../v0.3-decision && tectonic -X compile v0.3-rapport-decision.tex
 cd ../v0.4-chaine && tectonic -X compile v0.4-rapport-chaine.tex
+cd ../v1.0-test && tectonic -X compile v1.0-rapport-test.tex
 ```
 
 En dehors des téléchargements, chaque script ne lit que le cache local. Les comparaisons relancées redonnent des fichiers de résultats identiques.
@@ -181,6 +214,7 @@ scripts/feasibility/             étude de faisabilité (v0.0)
 scripts/modelling/               table, comparaisons et bilan de la v0.1, intervalles de la v0.2
 scripts/decision/                prix des écarts et décision d'achat de la v0.3
 scripts/pipeline/                chaîne quotidienne, niveau mensuel, artefacts figés et bilan de la v0.4
+scripts/evaluation/              ouverture unique du test et son essai à blanc (v1.0)
 scripts/monitoring/              mesure quotidienne de l'heure de publication des calculs météo
 scripts/docs/                    figure et schéma du README
 artefacts/v0.4/                  modèle, fourchette et métadonnées figés, avec leurs empreintes
@@ -191,6 +225,7 @@ docs/v0.1-prevision-ponctuelle/  journal des choix (v0.1 et suivantes), rapport 
 docs/v0.2-incertitude/           rapport LaTeX et chiffres de la v0.2
 docs/v0.3-decision/              rapport LaTeX et chiffres de la v0.3
 docs/v0.4-chaine/                rapport LaTeX, bilan de l'observation et README de la branche de données
+docs/v1.0-test/                  rapport LaTeX et résultats de l'ouverture du test, tels quels
 docs/pdf/                        rapports compilés
 .github/workflows/               CI, prévision quotidienne, niveau mensuel, mesure de la disponibilité ECMWF
 ```
@@ -210,7 +245,7 @@ Le dépôt ne contient aucune série de consommation ni aucune courbe de RTE, se
 
 ## English summary
 
-day-ahead-load forecasts French national electricity consumption for the next day, for each half-hour, using only the data a supplier actually has at noon the day before, when it must buy. Version 0.1 selects a LightGBM model on a validation period (March 2024 to August 2025); version 0.2 retrains it every month on published data only, which gives 2.67 % MAPE, less than half the error of naive forecasts and on par with the grid operator's own raw day-ahead forecast, published after the decision time. Version 0.2 also adds 80 % and 95 % intervals from the model's past errors: they cover 77.5 % and 94.2 % of half-hours over the validation year, but are too narrow in winter (65.8 % and 88.2 %). Every modelling choice follows a rule committed before the computation, gains must clear a block-bootstrap noise test, and the test year stays closed until version 1.0. Version 0.3 prices the forecast errors with the French imbalance prices published by ENTSO-E: with a fixed reference price, buying at the newsvendor quantile cannot be told apart from buying the central forecast, and the decision is very sensitive to that price. Version 0.4 runs a daily pipeline on GitHub Actions that publishes the next day's forecast before noon, with frozen model and intervals that read nothing from the test year, and with GitHub-recorded run times as proof that each forecast precedes consumption. Over its first week (25-30 November 2026) it delivered 6 forecasts out of 6 without failure, but GitHub's scheduled runs started 8 to 10 hours late every day, so the pipeline is launched by hand until version 0.5 finds a reliable, free trigger and a durable proof (GitHub deletes workflow runs of public repositories after at most 90 days). The latest forecast is shown on a public page, in French: https://mangnathan.github.io/day-ahead-load/
+day-ahead-load forecasts French national electricity consumption for the next day, for each half-hour, using only the data a supplier actually has at noon the day before, when it must buy. Version 0.1 selects a LightGBM model on a validation period (March 2024 to August 2025); version 0.2 retrains it every month on published data only, which gives 2.67 % MAPE, less than half the error of naive forecasts and on par with the grid operator's own raw day-ahead forecast, published after the decision time. Version 0.2 also adds 80 % and 95 % intervals from the model's past errors: they cover 77.5 % and 94.2 % of half-hours over the validation year, but are too narrow in winter (65.8 % and 88.2 %). Every modelling choice follows a rule committed before the computation, gains must clear a block-bootstrap noise test, and the test year stays closed until version 1.0. Version 0.3 prices the forecast errors with the French imbalance prices published by ENTSO-E: with a fixed reference price, buying at the newsvendor quantile cannot be told apart from buying the central forecast, and the decision is very sensitive to that price. Version 0.4 runs a daily pipeline on GitHub Actions that publishes the next day's forecast before noon, with frozen model and intervals that read nothing from the test year, and with GitHub-recorded run times as proof that each forecast precedes consumption. Over its first week (25-30 November 2026) it delivered 6 forecasts out of 6 without failure, but GitHub's scheduled runs started 8 to 10 hours late every day, so the pipeline is launched by hand until a reliable, free trigger and a durable proof are in place (GitHub deletes workflow runs of public repositories after at most 90 days). Version 1.0 opened the test year (September 2025 to August 2026) once, on 1 December 2026, under a protocol published beforehand, and judged the four criteria set before any model. The forecast meets its accuracy target with no margin: 3.14 % MAPE, 2.04 times less error than repeating the previous week (target: at least 2; 95 % interval 1.66 to 2.51), while the grid operator's raw forecast, published after noon, does better at 2.62 %. The intervals are sharp (pinball loss 2.3 times lower than the reference, a clear gain) but too narrow: 66.1 % and 86.3 % coverage instead of 80 % and 95 %, with only 44 % in winter and 55 % in summer at 80 %. The newsvendor purchase rule cost more than buying the central forecast (about 0.13 € per MWh consumed, a clear loss with a fixed reference price) and is dropped. For about 8 of the 12 test months, the weather forecasts are later re-runs by ECMWF, which may favour the model. The latest forecast is shown on a public page, in French: https://mangnathan.github.io/day-ahead-load/
 
 ## Auteur et licence
 

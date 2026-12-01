@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="424" viewBox="0 0 820 424" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="Sur une année jamais vue, à midi : 2,04 fois moins d'erreur que de répéter la semaine précédente">
+<text x="16" y="24" font-size="15" font-weight="600" fill="#0b0b0b">Sur une année jamais vue, à midi : 2,04 fois moins d'erreur que de répéter la semaine précédente</text>
+<text x="16" y="46" font-size="12" fill="#52514e">Erreur moyenne, en pourcentage de la consommation (MAPE) : plus la barre est courte, mieux c'est.</text>
+<text x="16" y="88" font-size="12" font-weight="600" fill="#52514e">DISPONIBLES À MIDI LA VEILLE : UTILISABLES POUR ACHETER</text>
+<text x="16" y="113.0" font-size="13" font-weight="600" fill="#0b0b0b">day-ahead-load (ce projet)</text>
+<path d="M400,100 H557.3767325961688 Q561.3767325961688,100 561.3767325961688,104 V114 Q561.3767325961688,118 557.3767325961688,118 H400 Z" fill="#2a78d6"/>
+<text x="569.3767325961688" y="113.0" font-size="13" font-weight="600" fill="#0b0b0b">3,14 %</text>
+<text x="16" y="147.0" font-size="13" font-weight="400" fill="#0b0b0b">Répéter la semaine précédente</text>
+<path d="M400,134 H726.0 Q730.0,134 730.0,138 V148 Q730.0,152 726.0,152 H400 Z" fill="#86857e"/>
+<text x="738.0" y="147.0" font-size="13" font-weight="400" fill="#0b0b0b">6,42 %</text>
+<text x="16" y="181.0" font-size="13" font-weight="400" fill="#0b0b0b">Répéter l'an dernier, même jour</text>
+<path d="M400,168 H719.318797695063 Q723.318797695063,168 723.318797695063,172 V182 Q723.318797695063,186 719.318797695063,186 H400 Z" fill="#86857e"/>
+<text x="731.318797695063" y="181.0" font-size="13" font-weight="400" fill="#0b0b0b">6,29 %</text>
+<line x1="400" y1="96" x2="400" y2="190" stroke="#d6d5d0" stroke-width="1"/>
+<text x="16" y="234" font-size="12" font-weight="600" fill="#52514e">PUBLIÉES APRÈS MIDI LA VEILLE : POUR COMPARAISON SEULEMENT</text>
+<text x="16" y="259.0" font-size="13" font-weight="400" fill="#0b0b0b">Prévision de RTE</text>
+<path d="M400,246 H530.3949540570005 Q534.3949540570005,246 534.3949540570005,250 V260 Q534.3949540570005,264 530.3949540570005,264 H400 Z" fill="#c4c3bd"/>
+<text x="542.3949540570005" y="259.0" font-size="13" font-weight="400" fill="#0b0b0b">2,62 %</text>
+<text x="16" y="293.0" font-size="13" font-weight="400" fill="#0b0b0b">Prévision de RTE, corrigée de son erreur récente</text>
+<path d="M400,280 H492.05513159943933 Q496.05513159943933,280 496.05513159943933,284 V294 Q496.05513159943933,298 492.05513159943933,298 H400 Z" fill="#c4c3bd"/>
+<text x="504.05513159943933" y="293.0" font-size="13" font-weight="400" fill="#0b0b0b">1,87 %</text>
+<text x="16" y="327.0" font-size="13" font-weight="400" fill="#0b0b0b">Prévision de RTE, corrigée de son erreur passée</text>
+<path d="M400,314 H480.95405700046723 Q484.95405700046723,314 484.95405700046723,318 V328 Q484.95405700046723,332 480.95405700046723,332 H400 Z" fill="#c4c3bd"/>
+<text x="492.95405700046723" y="327.0" font-size="13" font-weight="400" fill="#0b0b0b">1,65 %</text>
+<line x1="400" y1="242" x2="400" y2="336" stroke="#d6d5d0" stroke-width="1"/>
+<text x="16" y="382" font-size="11" fill="#52514e">Année de test, du 01/09/2025 au 31/08/2026, ouverte une seule fois le 01/12/2026. La prévision de RTE arrive trop tard pour décider.</text>
+<text x="16" y="398" font-size="11" fill="#52514e">Météo prévue rejouée après coup sur environ 8 mois sur 12 : avantage possible pour ce projet.</text>
+<text x="16" y="414" font-size="11" fill="#52514e">Source : calculs du projet à partir d'éCO2mix (RTE, via ODRÉ). Erreurs agrégées seulement, aucune courbe de RTE.</text>
+</svg>
