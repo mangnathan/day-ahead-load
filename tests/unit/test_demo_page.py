@@ -42,14 +42,28 @@ def forecast(
     }
 
 
-def test_the_page_shows_the_latest_forecast_and_the_volume_for_a_one_percent_supplier() -> None:
+TEST_RESULT = demo_page.TestResult(
+    model=3.14, naive_week=6.421, winter_80=44.05, summer_80=55.28, purchase_cost_per_mwh=0.1338
+)
+
+
+def test_the_page_shows_the_latest_forecast_and_its_history() -> None:
     html = demo_page.page([forecast("2026-11-30"), forecast("2026-12-01")], [], VALIDATION, [])
     assert "mardi 1er décembre 2026" in html
-    # 48 demi-heures, centrale moyenne 67 050 MW moins 100 : achat = 67 050 - 100 = 66 950 MW
-    # moyens sur 24 h, soit 1 606 800 MWh pour la France, 16 068 MWh à 1 %.
-    assert "16 068 MWh" in html
     assert "2,3 fois moins" in html
     assert html.count("preuve GitHub") == 2
+
+
+def test_after_the_test_the_page_shows_no_purchase_volume_and_says_why() -> None:
+    html = demo_page.page([forecast()], [], VALIDATION, [], TEST_RESULT)
+    assert "MWh</b>" not in html and "À acheter" not in html
+    assert "Règle d'achat invalidée sur l'année de test" in html
+    assert "environ 0,13 € par MWh consommé, chiffre indicatif" in html
+    assert "que 44 % du temps sur l'année de test ; en été, 55 %" in html
+    assert "<b>3,14 %</b>, 2,04 fois moins" in html
+    assert "jugé une seule fois sur l'année suivante" in html
+    assert "n'a pas encore été jugé" not in html
+    assert "<li><li>" not in html
 
 
 def test_values_from_files_are_escaped_and_the_page_has_no_script() -> None:

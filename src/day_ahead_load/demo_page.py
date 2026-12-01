@@ -1,9 +1,11 @@
 """Page de démonstration de la chaîne quotidienne (journal des choix, entrée 30).
 
 Construit un site fixe (HTML, CSS, SVG en ligne, aucun JavaScript) à partir des fichiers de la
-branche `donnees/previsions` : la dernière prévision et sa fourchette, le volume d'achat pour un
-fournisseur à 1 % de part de marché, l'historique des prévisions et absences avec le lien vers
-leur exécution GitHub, et la fiabilité.
+branche `donnees/previsions` : la dernière prévision et sa fourchette, l'historique des
+prévisions et absences avec le lien vers leur exécution GitHub, et la fiabilité. Depuis
+l'ouverture du test (ADR 0007), la page n'affiche plus de volume d'achat : la règle d'achat a
+coûté plus cher sur l'année de test, et la page le dit, avec la couverture réelle de la
+fourchette en hiver et en été.
 
 Sécurité : chaque valeur venue d'un fichier est échappée ; un identifiant d'exécution n'est
 mis en lien que s'il est fait de chiffres ; la politique de sécurité du contenu n'autorise que
@@ -21,7 +23,6 @@ from zoneinfo import ZoneInfo
 PARIS = ZoneInfo("Europe/Paris")
 REPOSITORY = "https://github.com/mangnathan/day-ahead-load"
 DATA_BRANCH = f"{REPOSITORY}/tree/donnees/previsions"
-MARKET_SHARE = 0.01  # fournisseur fictif à 1 % de part de marché, comme en v0.3
 HALF_HOUR_H = 0.5
 CSP = "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
 WEEKDAYS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
@@ -47,6 +48,17 @@ class Validation:
 
     model: float
     naive_week: float
+
+
+@dataclass(frozen=True)
+class TestResult:
+    """Résultats de l'ouverture unique du test (ADR 0007), lus dans son fichier de résultat."""
+
+    model: float  # MAPE du modèle, %
+    naive_week: float  # MAPE de « répéter la semaine précédente », mêmes demi-heures, %
+    winter_80: float  # couverture de l'intervalle à 80 % en hiver, %
+    summer_80: float  # couverture de l'intervalle à 80 % en été, %
+    purchase_cost_per_mwh: float  # surcoût de la règle d'achat, € par MWh consommé
 
 
 @dataclass(frozen=True)
@@ -171,8 +183,6 @@ def summary(content: dict[str, Any]) -> dict[str, Any]:
         "low": central[low] / 1000,
         "low_hour": rows[low]["heure_paris"][11:16],
         "energy_twh": sum(central) * HALF_HOUR_H / 1e6,
-        "buy_mwh": sum(r["achat_au_quantile_q_mw"] for r in rows) * HALF_HOUR_H * MARKET_SHARE,
-        "central_mwh": sum(central) * HALF_HOUR_H * MARKET_SHARE,
     }
 
 
@@ -253,6 +263,7 @@ def page(
     absences: list[dict[str, Any]],
     validation: Validation,
     months: list[MonthRow],
+    test: TestResult | None = None,
 ) -> str:
     kind, record = latest(forecasts, absences)
     if kind == "absence":
@@ -267,13 +278,31 @@ def page(
         content = record["contenu"]
         day = date.fromisoformat(content["jour_livre"])
         s = summary(content)
+        # Arrondie à la minute la plus proche, comme dans l'historique et le rapport.
         published = paris_time(record["execution"]["fin_de_l_etape_de_prevision_utc"])
+        published += timedelta(seconds=30)
+        first = "1er" if published.day == 1 else str(published.day)
         status = e(record["execution"].get("statut", ""))
         head = (
             f'<p class="sub">Prévision du <b>{e(long_date(day))}</b>, publiée le '
-            f"{published.day} {MONTHS[published.month - 1]} à {published.hour} h "
+            f"{first} {MONTHS[published.month - 1]} à {published.hour} h "
             f"{published.minute:02d} ({status}). Un fournisseur doit acheter son énergie "
             "la veille avant midi.</p>"
+        )
+        coverage_note = (
+            ""
+            if test is None
+            else '<p class="muted">En hiver, la fourchette à 80 % n\'a contenu la consommation '
+            f"que {number(test.winter_80, 0)} % du temps sur l'année de test ; en été, "
+            f"{number(test.summer_80, 0)} %.</p>"
+        )
+        purchase = (
+            ""
+            if test is None
+            else "<h2>Et la décision d'achat ?</h2>"
+            "<p class=\"warn\">Règle d'achat invalidée sur l'année de test : elle a coûté plus "
+            "cher qu'acheter la prévision centrale (environ "
+            f"{number(test.purchase_cost_per_mwh, 2)} € par MWh consommé, chiffre indicatif).</p>"
         )
         body = (
             '<div class="cards">'
@@ -284,31 +313,34 @@ def page(
             f"<span>à {e(s['low_hour'])}</span></div>"
             f'<div class="card"><span>Énergie sur la journée</span>'
             f"<b>{number(s['energy_twh'], 2)} TWh</b><span>France entière</span></div>"
-            f'<div class="card"><span>À acheter (fournisseur à 1 %)</span>'
-            f"<b>{number(s['buy_mwh'], 0)} MWh</b><span>règle non validée</span></div>"
             "</div>"
             "<h2>La courbe de la journée, demi-heure par demi-heure</h2>"
             f"{chart(content['demi_heures'])}"
             '<p class="legend"><span class="sw sw-line"></span>prévision centrale'
             '<span class="sw sw-80"></span>8 cas sur 10'
             '<span class="sw sw-95"></span>19 cas sur 20</p>'
-            "<h2>Combien acheter ?</h2>"
-            "<p>Prenons un fournisseur dont les clients font 1 % de la consommation française. "
-            "La règle d'achat compare ce que lui coûte un mégawattheure manquant, payé au prix "
-            "des écarts, et un mégawattheure en trop, revendu à perte. Elle propose d'acheter "
-            f"<b>{number(s['buy_mwh'], 0)} MWh</b>, pour une prévision centrale de "
-            f"{number(s['central_mwh'], 0)} MWh.</p>"
-            '<p class="warn">Sur les données passées, cette règle ne coûte pas '
-            "significativement moins cher qu'acheter la prévision centrale : elle reste à "
-            "valider. Elle illustre la décision, ce n'est pas un conseil.</p>"
+            f"{coverage_note}{purchase}"
         )
     ratio = number(validation.naive_week / validation.model, 1)
+    tested = (
+        ""
+        if test is None
+        else "<p>Sur une année jamais vue pendant la mise au point (septembre 2025 à août 2026), "
+        f"l'erreur moyenne est de <b>{number(test.model, 2)} %</b>, "
+        f"{number(test.naive_week / test.model, 2)} fois moins que de répéter la semaine "
+        "précédente. Pendant la mise au point (mars 2024 à août 2025), elle était de "
+        f"{number(validation.model, 2)} %, {ratio} fois moins.</p>"
+    )
     reliability = (
         "<h2>Peut-on s'y fier ?</h2>"
-        "<p>Sur 17 mois de données passées (mars 2024 à août 2025), l'erreur moyenne est de "
-        f"<b>{number(validation.model, 2)} %</b>, {ratio} fois moins que de répéter la "
-        "semaine précédente. Chaque jour, l'heure de publication est enregistrée par GitHub "
-        "et ne peut pas être modifiée après coup.</p>"
+        + (
+            tested
+            or "<p>Sur 17 mois de données passées (mars 2024 à août 2025), l'erreur moyenne est "
+            f"de <b>{number(validation.model, 2)} %</b>, {ratio} fois moins que de répéter la "
+            "semaine précédente.</p>"
+        )
+        + "<p>Chaque jour, l'heure de publication est enregistrée par GitHub et ne peut pas être "
+        "modifiée après coup.</p>"
         f"{history(forecasts, absences)}"
         '<p class="muted">Les prévisions sont lancées à la main chaque matin, en attendant un '
         "démarrage automatique fiable.</p>"
@@ -327,9 +359,15 @@ def page(
         f"{head}{body}{reliability}"
         "<h2>À savoir</h2><ul>"
         "<li>Ce sont des prévisions produites par ce projet, pas des données de RTE.</li>"
-        "<li>Le modèle a été mis au point jusqu'au 31/08/2025 et n'a pas encore été jugé sur "
-        "l'année réservée à son évaluation finale.</li>"
-        "<li>Le portefeuille est la France entière : un vrai portefeuille de clients varie "
+        + (
+            "<li>Le modèle a été mis au point jusqu'au 31/08/2025 et n'a pas encore été jugé "
+            "sur l'année réservée à son évaluation finale.</li>"
+            if test is None
+            else "<li>Le modèle a été mis au point jusqu'au 31/08/2025, puis jugé une seule "
+            "fois sur l'année suivante, jamais utilisée pour le régler : deux objectifs sur "
+            "quatre atteints.</li>"
+        )
+        + "<li>Le portefeuille est la France entière : un vrai portefeuille de clients varie "
         "davantage.</li></ul>"
         "<footer>Projet personnel, code ouvert sous licence MIT : "
         f'<a href="{e(REPOSITORY)}" rel="noopener noreferrer">day-ahead-load</a> · '
@@ -353,7 +391,7 @@ main { max-width:820px; margin:0 auto; padding:24px 16px 40px; }
 h1 { font-size:24px; margin:0 0 4px; } h2 { font-size:17px; margin:28px 0 8px; }
 h3 { font-size:15px; margin:20px 0 6px; }
 .sub, .muted, .legend { color:var(--muted); } .muted, .legend { font-size:13px; }
-.cards { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+.cards { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
 @media (max-width:640px) { .cards { grid-template-columns:repeat(2,1fr); } }
 .card { background:var(--card); border:1px solid var(--line); border-radius:8px;
   padding:10px 12px; }
@@ -389,10 +427,11 @@ def site(
     absences: list[dict[str, Any]],
     validation: Validation,
     months: list[MonthRow],
+    test: TestResult | None = None,
 ) -> dict[str, str]:
     """Fichiers du site : nom -> contenu."""
     return {
-        "index.html": page(forecasts, absences, validation, months),
+        "index.html": page(forecasts, absences, validation, months, test),
         "style.css": STYLE,
         ".nojekyll": "",
     }
