@@ -786,6 +786,12 @@ Cette entrée ne fixe rien de nouveau. Elle rassemble ce que les ADR 0001, 0004 
 
 Le verdict suit le texte de l'ADR 0001. Les intervalles à 95 % par bootstrap par blocs d'une semaine (10 000 tirages, graine 20261117) sont publiés à côté de chaque écart, comme information ; ils ne changent pas le verdict.
 
+**Formulation des verdicts (ajoutée le 01/12/2026, avant l'ouverture, après l'essai à blanc).** Sur la validation, l'achat au quantile q « réussit » le critère littéral avec 599 € de moins sur environ un million, alors que l'intervalle va d'un gain de 124 000 € à une perte de 137 000 €. Un verdict « réussite » seul serait trompeur. Le critère ne change pas ; seule sa présentation est précisée :
+
+- chaque verdict porte en plus la mention **« gain démontré : oui »** seulement si tout l'intervalle à 95 % est du bon côté du seuil : pour la prévision, la borne haute du rapport au naïf J-7 au plus 0,5 (objectif atteint « avec une marge sûre », sinon « de justesse ») ; pour la fourchette et la décision, la borne haute de l'écart sous zéro. Sinon, « gain démontré : non ». La couverture, sans intervalle, n'a pas cette mention ;
+- chaque verdict est accompagné d'une phrase en langage courant, sans sigle ni terme technique, qui dit ce que le chiffre signifie pour un acheteur d'énergie. Exemple pour la validation : « Objectif atteint sur le papier, mais aucun gain démontré : acheter selon la règle coûte 599 € de moins sur environ un million, un écart trop petit pour être distingué du hasard. »
+- le rapport et le README de la v1.0 reprennent ces phrases ; une note de décision y est appelée « note de décision », et un score technique est désigné par ce qu'il mesure.
+
 ### Publications complémentaires, déjà prévues
 
 MAPE par trimestre ; couverture par saison et par tranche horaire ; tous les résultats aussi séparés avant et après le 13/05/2026 (changement de cycle de la météo rejouée), sans présenter cet écart comme la mesure de l'avantage ; écart à la prévision J-1 de RTE, brute et corrigée, alignée par la moyenne de f(t − 15) et f(t), étiquetée « avantagée », jamais un critère ; coût en euros comme résultat indicatif. Toutes les sorties sont des chiffres agrégés, jamais une série.
