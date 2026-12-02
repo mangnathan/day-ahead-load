@@ -804,7 +804,92 @@ MAPE par trimestre ; couverture par saison et par tranche horaire ; tous les ré
 ### Mécanique
 
 1. Un script d'ouverture unique, commité avant l'ouverture. Essayé d'abord **à blanc sur la validation** : il doit y redonner les chiffres déjà publiés (MAPE 2,667 % ; couvertures 77,5 % et 94,2 % ; pinball 288 MW contre 831 MW ; écart de coût de l'achat au quantile q de −599 € sur janvier-août 2025) ; sinon, il est corrigé avant toute ouverture.
-2. Un commit dédié passe `guard.TEST_OPEN` à `True`, avec l'accord explicite de Nathan.
+2. Un commit dédié passe `guard.TEST_OPEN` à `True`, sur accord explicite.
 3. **Une seule exécution.** Sa sortie (chiffres agrégés) est commitée telle quelle, avec l'empreinte des données et le commit du script.
 4. **Si une erreur de code est trouvée après l'ouverture** : elle est corrigée dans un commit qui l'explique, le script est relancé une fois, et les deux résultats sont publiés côte à côte, avec la raison. Aucun réglage du modèle, de la fourchette ou de q n'est permis après l'ouverture.
 5. Le rapport et l'ADR de la v1.0 publient chaque critère, réussi ou non.
+
+## 32. Preuve durable de l'heure des prévisions (v1.1, premier chantier) — 01/12/2026, avant le code
+
+Comparaisons sur la validation : 13, inchangé. Cette entrée ne touche ni au modèle, ni à la fourchette, ni à q.
+
+La v1.1 est l'étape appelée « v0.5 » dans l'ADR 0006 et le rapport de la v0.4 (voir l'ADR 0007).
+
+**Constat.** Chaque fichier publié sur la branche `donnees/previsions` porte l'identifiant de son exécution et les heures enregistrées par GitHub. La preuve qu'une prévision précède la consommation repose aujourd'hui sur la fiche de cette exécution, consultable sur l'API publique de GitHub. Depuis le 01/10/2026, GitHub supprime les fiches d'exécution d'un dépôt public après 90 jours au plus, sans réglage possible (annonce de GitHub du 01/10/2026, lue le 01/12/2026). La première prévision, pour le 26/11/2026, perdra sa preuve vers le 23/02/2027. L'historique Git ne la remplace pas : ses dates se règlent à la main.
+
+**Ce qu'il faut prouver.** Pour chaque fichier publié par la chaîne, prévision ou absence motivée : que ce fichier exact, identifié par son empreinte sha256 calculée sur ses octets tels que publiés, existait avant midi, heure de Paris, la veille du jour prévu, ou à défaut avant le début de ce jour. La preuve doit être enregistrée par un tiers, durer sans limite connue, ne rien coûter, et se vérifier sans jeton.
+
+### Options vérifiées le 01/12/2026
+
+- **Publication GitHub verrouillée** (« release » immuable). Une fois publiée, ses pièces jointes ne peuvent plus être modifiées ni supprimées, et son tag ne peut être ni déplacé ni réutilisé, même après suppression de la publication. La procédure recommandée est de créer un brouillon, d'y joindre les fichiers, puis de le publier. L'API publique donne, pour la publication, le champ `immutable`, et pour chaque pièce jointe son empreinte (`digest`) et son heure de dépôt (`created_at`) ; la requête de création n'accepte aucune date. GitHub produit aussi une attestation signée, vérifiable avec l'outil `gh`. Le verrouillage est un réglage du dépôt (Settings, section Releases). Sources : documentation de GitHub sur les publications immuables, sur leur vérification et sur l'API des publications. Non dit par la documentation, à mesurer au premier essai : que le réglage existe pour un dépôt personnel gratuit. Déjà mesuré : bond-terms crée des publications depuis un workflow avec le jeton fourni par GitHub et le droit `contents: write` (publication du 30/11/2026).
+- **OpenTimestamps.** L'empreinte, et elle seule, est envoyée à des serveurs de calendrier gratuits, sans inscription ni clé, qui l'ancrent dans la chaîne de blocs Bitcoin. La preuve est complète après quelques heures (« upgrade ») et atteste que le fichier existait avant l'heure d'un bloc. Outil `opentimestamps-client` 0.8.0 du 27/10/2026, licence LGPL 3.0 ou ultérieure, Python 3.11 et plus. Aucune condition d'utilisation ni limite publiée n'a été trouvée pour les calendriers. La vérification complète demande un nœud Bitcoin, même allégé, chez le vérificateur. Sources : opentimestamps.org, dépôts et page PyPI du projet.
+- **Écartées.** Un horodatage signé par une autorité (norme RFC 3161) : ni les conditions de FreeTSA ni la gratuité durable du service de DigiCert n'ont pu être confirmées. Une capture automatique par l'Internet Archive : aucune condition officielle trouvée pour un usage automatisé.
+
+### Règle
+
+1. **Deux preuves pour chaque fichier publié**, ajoutées à la chaîne quotidienne après la poussée sur la branche de données :
+   - une **publication GitHub verrouillée** par jour livré, de tag `preuve-AAAA-MM-JJ`, qui contient le fichier publié, octet pour octet. C'est la preuve précise : l'heure de dépôt de la pièce jointe, enregistrée par GitHub ;
+   - un **ancrage OpenTimestamps** de l'empreinte du même fichier. C'est la preuve indépendante de GitHub. Le fichier de preuve est écrit sur la branche de données (`preuves/AAAA-MM-JJ.json.ots`), puis complété par une exécution suivante de la chaîne, dès que les calendriers le permettent. Un fichier de preuve n'a pas besoin d'un stockage de confiance : il se vérifie seul, avec le fichier qu'il couvre.
+2. **La preuve ne bloque jamais la prévision.** Elle tourne après la publication. Un échec écrit « preuve manquante » avec sa cause dans le journal de l'exécution, ouvre le ticket d'alerte existant, et ne modifie aucun fichier publié.
+3. **Pas de seconde chance trompeuse.** Une publication n'est créée que si l'empreinte du fichier sur la branche est celle de l'exécution qui l'a publié. Une preuve créée plus tard, par une autre exécution, garde sa propre heure : la vérification la classe alors comme tardive, jamais comme à l'heure.
+4. **Droits.** Seule l'étape qui crée la publication reçoit le jeton, avec `contents: write`, comme l'étape qui pousse. L'appel aux calendriers se fait sans jeton. Le test des workflows est étendu à ces règles.
+5. **Appels réseau.** Par exécution : une publication et une pièce jointe sur GitHub, et au plus 10 requêtes aux calendriers d'OpenTimestamps (ancrage du jour et complément des preuves des jours précédents). Aucun appel dans la CI ni dans les tests, qui utilisent un calendrier factice et une API GitHub simulée.
+6. **Vérification.** Un script lit, sans jeton, chaque fichier de la branche de données et vérifie : la publication existe et est verrouillée ; l'empreinte de la pièce jointe égale celle du fichier ; son heure de dépôt est avant midi la veille, ou sinon avant le jour prévu, ou sinon tardive ; le fichier de preuve OpenTimestamps couvre cette empreinte et indique le bloc. La vérification de ce bloc avec un nœud Bitcoin est documentée, mais pas faite par le script.
+7. **Jours déjà publiés** (du 26/11/2026 à la mise en service) : aucune preuve ne peut être datée après coup. Leur fiche d'exécution sera capturée à la main dans la Wayback Machine de l'Internet Archive, depuis un navigateur, avant le 23/02/2027, et chaque capture sera notée dans un fichier du dépôt. Une seule capture d'essai d'abord, pour vérifier que la page capturée montre bien les heures de l'exécution.
+
+### Critères, jugés sur une semaine d'observation après la mise en service
+
+- **Réussite** : pour chaque jour livré, la publication existe, est verrouillée, et son empreinte égale celle du fichier ; son heure de dépôt suit de moins de 10 minutes la fin de l'étape de prévision ; la preuve OpenTimestamps est complète en moins de 48 heures ; le script de vérification passe depuis une copie neuve du dépôt, sans jeton.
+- **Échec** : un jour sans publication verrouillée, une empreinte différente, ou une preuve OpenTimestamps encore incomplète après 72 heures. Un échec se corrige avant de déclarer le chantier terminé, et il est publié.
+
+**Limites.** La preuve précise reste fournie par GitHub, comme aujourd'hui ; si le dépôt était supprimé, seule la preuve OpenTimestamps resterait, avec une précision de quelques heures. Les jours livrés avant la mise en service n'ont que la capture de leur fiche d'exécution. Le démarrage de la chaîne reste manuel : c'est le second chantier de la v1.1.
+
+## 33. Démarrage automatique de la chaîne (v1.1, second chantier) — 01/12/2026, avant le code
+
+Comparaisons sur la validation : 13, inchangé. Cette entrée ne touche ni au modèle, ni à la fourchette, ni à q, ni à la preuve de l'entrée 32.
+
+**Constat, mesuré le 01/12/2026 sur l'API publique de GitHub.** Les 25 départs programmés du dépôt sont tous partis en retard sur leur heure : de 8,3 à 13,2 heures pour la prévision quotidienne (10 départs, du 26 au 30/11/2026), de 7,6 à 12,9 heures pour la mesure de la disponibilité ECMWF (15 départs, du 16 au 30/11/2026), sauf le premier jour de cette mesure, 2,1 heures. Les deux départs d'un même jour sont décalés à peu près d'autant (30 à 60 minutes d'écart pour 55 minutes programmées). La prévision ne peut se calculer qu'une fois la météo du jour utilisable (dépôt sur la copie AWS d'Open-Meteo + 2 h, entre 7 h 52 et 9 h 09 UTC sur 95 calculs mesurés) et doit être finie avant midi à Paris, soit 11 h UTC en hiver et 10 h UTC en été.
+
+**Ce que dit GitHub (documentation lue le 01/12/2026).** Un départ programmé peut être retardé en période de forte charge, surtout en début d'heure, et certains peuvent être abandonnés ; aucune heure n'est garantie. Les départs programmés partent seulement de la branche principale. Une tâche dure au plus 6 heures. Les machines standard sont gratuites pour un dépôt public. Dans un dépôt public, les départs programmés sont coupés après 60 jours sans activité, sans définition de l'activité.
+
+**Options écartées.** Un service de déclenchement extérieur devrait garder un jeton capable de lancer la chaîne, qui permet aussi de supprimer des exécutions (cron-job.org, déjà écarté par l'ADR 0006) ; aucune autre offre gratuite sans carte n'a été vérifiée. Un ordinateur personnel n'est pas allumé chaque matin.
+
+### Règle
+
+1. **Dix départs programmés** chaque soir et chaque nuit, un par heure de 19 h 37 à 4 h 37 UTC, loin du début d'heure. Le départ manuel reste possible.
+2. **Chaque départ, quand GitHub le lance :**
+   - s'arrête aussitôt si la prévision ou l'absence du jour livré existe déjà ;
+   - s'arrête aussitôt, sans rien écrire, s'il arrive avant 3 h 30 UTC : il ne pourrait pas attendre la météo dans la limite de durée d'une tâche ;
+   - sinon, attend que la météo du jour soit utilisable, avec un contrôle toutes les 10 minutes, puis calcule ;
+   - si la météo n'est toujours pas utilisable 30 minutes avant midi à Paris, calcule avec le calcul de secours, comme le second départ actuel.
+3. **Un seul calcul par jour.** Les départs partagent un même groupe : un seul tourne à la fois, et celui qui suit trouve la prévision déjà écrite. La règle « une seule prévision par jour livré, jamais réécrite » ne change pas.
+4. **Couverture attendue.** Avec ces dix départs, un départ au moins arrive entre 3 h 30 UTC et 30 minutes avant midi pour tout retard compris entre 0 et environ 14 heures en été, 15 heures en hiver. Cela couvre tous les retards mesurés.
+5. **Recours manuel.** Si aucune prévision n'est publiée à 11 h, heure de Paris, la chaîne est lancée à la main, comme en v0.4, et le jour est compté comme un échec du démarrage automatique.
+6. **Mesure.** Chaque exécution enregistre son heure de départ programmée et son heure de départ réelle dans son journal ; le bilan de l'observation publie, pour chaque jour, le retard du départ qui a calculé.
+
+### Critères, jugés sur une semaine d'observation après la fusion sur la branche principale
+
+- **Réussite** : 7 jours sur 7 calculés avant midi, heure de Paris, sans lancement manuel.
+- **Insuffisant** : 5 ou 6 jours sur 7. Les retards mesurés décident d'un réglage des heures de départ, écrit avant d'être appliqué, et d'une nouvelle semaine.
+- **Échec** : 4 jours sur 7 ou moins. L'option est abandonnée et le lancement manuel reste la règle, en attendant une autre solution gratuite.
+
+**Limites.** Un retard de plus de 14 heures ou des départs abandonnés par GitHub font manquer la prévision ; le recours manuel reste alors nécessaire. Les départs qui attendent occupent une machine de GitHub pendant plusieurs heures, sans coût pour un dépôt public. La page de démonstration se reconstruit après chaque exécution, y compris celles qui s'arrêtent sans rien écrire. La règle des 60 jours d'inactivité reste à surveiller : la documentation ne dit pas si les écritures quotidiennes sur la branche de données comptent comme activité.
+
+### Complément du 02/12/2026, avant le code
+
+**Constat.** Le second départ programmé du 01/12/2026, prévu à 9 h 15 UTC, est parti le 02/12 à 6 h 53 UTC, avec 21 h 38 de retard. Arrivé avant que la météo du jour soit utilisable, il a appliqué la règle du second départ et calculé la prévision du 03/12 avec la météo de secours, celle de la veille. Cette prévision est publiée, « à l'heure », et ne sera pas réécrite. Deux points de la règle ci-dessus tombent : un retard de 21 h 38 dépasse la couverture du point 4, et un second départ très en retard dégrade la prévision au lieu de la sauver. Le lancement manuel du même matin, depuis la branche de la v1.1, a trouvé la prévision déjà écrite : la preuve de l'entrée 32 n'a donc pas pu être essayée.
+
+**La règle devient**, à la place des points 1, 2 et 4 :
+
+1. **Un départ programmé par heure, toute la journée**, à la 37e minute. Les départs d'un même jour arrivent à peu près avec le même retard (30 à 60 minutes d'écart mesuré pour 55 minutes programmées) : quel que soit ce retard, ils arrivent donc environ une fois par heure.
+2. **Chaque départ, programmé ou manuel**, appelle « limite » l'instant situé 30 minutes avant midi, heure de Paris, la veille du jour livré, et :
+   - s'arrête aussitôt si la prévision ou l'absence du jour livré existe déjà ;
+   - calcule si la météo du jour est utilisable ;
+   - sinon, s'arrête sans rien écrire s'il reste plus de 4 heures avant la limite : un départ suivant prendra le relais ;
+   - sinon, attend la météo du jour, avec un contrôle toutes les 10 minutes, jusqu'à la limite au plus ;
+   - à la limite, si la météo du jour n'est toujours pas utilisable, calcule avec la météo de secours.
+   La distinction entre premier et second départ disparaît. La météo de secours n'est plus jamais utilisée avant la limite.
+3. **Un départ qui arrive après midi** pour un jour encore sans prévision calcule quand même : la prévision est publiée « en retard », comme en v0.4.
+4. **Couverture.** Il suffit qu'un départ arrive dans les 4 heures qui précèdent la limite, ou entre la limite et midi. Avec un départ par heure, environ quatre départs tombent dans cette fenêtre chaque jour, quel que soit le retard. La prévision ne manque que si GitHub abandonne ou retarde fortement tous ces départs.
+
+Les points 3, 5 et 6, les critères et les limites ci-dessus restent valables. Limites ajoutées : 24 départs par jour, dont la plupart s'arrêtent en moins d'une minute ; la page de démonstration se reconstruit après chacun.

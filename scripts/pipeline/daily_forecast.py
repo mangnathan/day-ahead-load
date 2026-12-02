@@ -1,16 +1,18 @@
-"""v0.4 : prévision du lendemain, avant midi la veille (journal des choix, entrée 27).
+"""Prévision du lendemain, avant midi la veille (journal des choix, entrées 27 et 33).
 
-Lancé deux fois par jour par le workflow « Prévision quotidienne » :
+Lancé par le workflow « Prévision quotidienne », à chaque départ programmé (un par heure) ou
+à la main :
 
-    uv run python scripts/pipeline/daily_forecast.py --donnees donnees --depart premier
-    uv run python scripts/pipeline/daily_forecast.py --donnees donnees --depart second
+    uv run python scripts/pipeline/daily_forecast.py --donnees donnees
 
 `--donnees` est la copie locale de la branche `donnees/previsions`. Le script :
 
-1. ne fait rien si la prévision du lendemain existe déjà (une seule par jour livré) ;
-2. vérifie que le calcul de 00 UTC de la veille est disponible (dépôt sur la copie AWS
-   d'Open-Meteo plus 2 h, et calcul servi par l'API) ; sinon, au premier départ, il s'arrête
-   proprement, et au second il applique le calcul de secours ;
+1. ne fait rien si la prévision ou l'absence du lendemain existe déjà (une seule par jour) ;
+2. calcule si le calcul de 00 UTC de la veille est utilisable (dépôt sur la copie AWS
+   d'Open-Meteo plus 2 h, et calcul servi par l'API) ; sinon, s'arrête sans rien écrire s'il
+   reste plus de 4 heures avant la limite (30 minutes avant midi, heure de Paris), attend
+   jusqu'à la limite en vérifiant toutes les 10 minutes, et applique le calcul de secours à la
+   limite seulement (entrée 33, complément du 02/12/2026) ;
 3. complète les calculs des quatre jours précédents s'ils manquent ;
 4. écrit la prévision, ou une absence motivée si une entrée manque, et affiche l'empreinte
    sha256 du contenu dans le journal de l'exécution.
@@ -24,6 +26,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import tempfile
 import time
@@ -51,6 +54,9 @@ FETCH_TIMEOUT_S = 20.0
 RETRY_WAIT_S = 30.0
 TIME_BUDGET_S = 600.0
 MIN_SERVED_HOURS = 48  # un calcul servi a au moins 48 heures de température
+POLL_INTERVAL_S = 600.0  # contrôle de la météo du jour toutes les 10 minutes
+# Départs programmés : « 37 H * * * » (entrée 33) ; toute autre valeur est ignorée.
+SCHEDULE_FORMAT = re.compile(r"^[0-9]{1,2} [0-9]{1,2} \* \* \*$")
 
 
 def output(name: str, value: str) -> None:
@@ -118,6 +124,34 @@ def _sleep(seconds: float) -> None:
     time.sleep(min(seconds, RETRY_WAIT_S))
 
 
+def pause(seconds: float) -> None:
+    """Attente entre deux contrôles de la météo du jour ; remplacée dans les tests."""
+    time.sleep(seconds)
+
+
+def fetch_ready_run(run_day: date, downloader: w.Downloader, now: datetime) -> pd.DataFrame | None:
+    """Le calcul de 00 UTC de `run_day` s'il est utilisable et servi, sinon None."""
+    deposit = deposit_time(run_day)
+    if deposit is None or not daily.run_ready(now, deposit):
+        return None
+    try:
+        frame = fetch_run(run_day, downloader, time.monotonic() + TIME_BUDGET_S)
+    except (TimeBudgetExceededError, w.NetworkInterruptedError) as error:
+        print(f"calcul du {run_day} non téléchargé : {error}")
+        return None
+    if int(frame["temperature_2m"].notna().sum()) < MIN_SERVED_HOURS:
+        return None
+    return frame
+
+
+def trigger() -> dict[str, Any]:
+    """Comment le départ a été lancé, et son retard s'il était programmé (entrée 33)."""
+    schedule = os.environ.get("PROGRAMMATION", "")
+    if os.environ.get("GITHUB_EVENT_NAME") != "schedule" or not SCHEDULE_FORMAT.match(schedule):
+        return {"depart": "manuel"}
+    return {"depart": "programmé", "programmation": schedule}
+
+
 def load_runs(folder: Path, days: list[date]) -> dict[date, pd.DataFrame]:
     runs = {}
     for d in days:
@@ -161,7 +195,6 @@ def load_artefacts() -> tuple[str, dict[str, dict[str, float]], dict[str, Any]]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--donnees", type=Path, required=True)
-    parser.add_argument("--depart", choices=["premier", "second"], required=True)
     args = parser.parse_args()
     root: Path = args.donnees
 
@@ -182,33 +215,30 @@ def main() -> int:
             fetch=lambda url: w.urllib_fetch(url, timeout=FETCH_TIMEOUT_S),
             retry_wait=RETRY_WAIT_S,
         )
-        deadline = time.monotonic() + TIME_BUDGET_S
         meteo = root / "meteo"
         secours = False
+        waited_s = 0.0
         # Calcul de la veille : seulement s'il est déposé depuis 2 h et servi par l'API.
         if not (meteo / f"run-{run_day}.csv").exists():
-            deposit = deposit_time(run_day)
-            ready = deposit is not None and daily.run_ready(now, deposit)
-            frame = None
-            if ready:
-                try:
-                    frame = fetch_run(run_day, downloader, deadline)
-                except (TimeBudgetExceededError, w.NetworkInterruptedError) as error:
-                    print(f"calcul du {run_day} non téléchargé : {error}")
-            served = (
-                frame is not None and int(frame["temperature_2m"].notna().sum()) >= MIN_SERVED_HOURS
-            )
-            if served and frame is not None:
-                daily.write_once(meteo / f"run-{run_day}.csv", daily.run_to_csv(frame))
-            elif args.depart == "premier":
-                print(
-                    f"calcul de 00 UTC du {run_day} pas encore disponible : "
-                    "le second départ réessaiera"
-                )
+            if daily.waiting_decision(now, day) == "arreter":
+                print(f"{day} : trop tôt pour attendre la météo, un départ suivant calculera")
                 return 0
-            else:
-                secours = True
-                print(f"calcul de 00 UTC du {run_day} indisponible : calcul de secours")
+            while True:
+                frame = fetch_ready_run(run_day, downloader, daily.now_utc())
+                if frame is not None:
+                    daily.write_once(meteo / f"run-{run_day}.csv", daily.run_to_csv(frame))
+                    break
+                if daily.waiting_decision(daily.now_utc(), day) == "secours":
+                    secours = True
+                    print(f"calcul du {run_day} indisponible à la limite : calcul de secours")
+                    break
+                # La dernière attente s'arrête à la limite, pas 10 minutes plus tard.
+                left = (daily.fallback_limit(day) - pd.Timestamp(daily.now_utc())).total_seconds()
+                wait = min(POLL_INTERVAL_S, max(left, 1.0))
+                print(f"calcul du {run_day} pas encore utilisable : nouvel essai dans {wait:.0f} s")
+                pause(wait)
+                waited_s += wait
+        deadline = time.monotonic() + TIME_BUDGET_S
         # Calculs plus anciens, publiés depuis longtemps : complétés s'ils manquent.
         # Une coupure ou le budget de temps épuisé arrête les téléchargements : il manquera
         # alors une entrée, et la chaîne écrira une absence motivée.
@@ -231,7 +261,8 @@ def main() -> int:
     result = daily.forecast(inputs, model_text, offsets)
     execution = {
         "workflow_run_id": os.environ.get("GITHUB_RUN_ID"),
-        "depart": args.depart,
+        **trigger(),
+        "attente_de_la_meteo_min": round(waited_s / 60),
         "calcul_de_secours_pour_la_veille": secours,
     }
     if isinstance(result, daily.Absence):

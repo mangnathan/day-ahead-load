@@ -80,3 +80,44 @@ def test_the_demo_page_is_built_without_write_rights_and_published_by_a_separate
     assert "pages: write" in publish and "id-token: write" in publish
     assert "contents:" not in publish and "GH_TOKEN" not in text
     assert "name: github-pages" in publish
+
+
+def steps_of(path: Path) -> dict[str, str]:
+    """Texte de chaque étape d'un workflow, par nom d'étape."""
+    blocks = re.split(r"\n      - ", path.read_text(encoding="utf-8"))
+    return {
+        match.group(1): block
+        for block in blocks
+        if (match := re.match(r"(?:name|uses): (.+)", block))
+    }
+
+
+def test_the_proof_steps_give_the_token_only_to_the_steps_that_write() -> None:
+    steps = steps_of(ROOT / ".github" / "workflows" / "prevision-quotidienne.yml")
+    for name in (
+        "Calculer l'empreinte du fichier publié",
+        "Ancrer l'empreinte avec OpenTimestamps",
+    ):
+        assert "GH_TOKEN" not in steps[name] and "github.token" not in steps[name]
+    release = steps["Publier la preuve sur GitHub"]
+    # Brouillon, puis publication, puis contrôle du verrouillage et de l'empreinte (entrée 32).
+    assert release.index("--draft ") < release.index("--draft=false") < release.index(".immutable")
+    assert "sha256:$EMPREINTE" in release
+    for name in (
+        "Publier la preuve sur GitHub",
+        "Enregistrer les preuves sur la branche de données",
+    ):
+        # Une absence fait échouer l'étape de prévision : elle doit quand même recevoir sa preuve.
+        assert "always()" in steps[name]
+
+
+def test_the_daily_chain_has_one_distinct_start_per_hour_and_room_to_wait() -> None:
+    text = (ROOT / ".github" / "workflows" / "prevision-quotidienne.yml").read_text(
+        encoding="utf-8"
+    )
+    crons = re.findall(r'^\s+- cron: "(.+)"$', text, re.MULTILINE)
+    # Entrée 33 : 24 lignes distinctes, à la 37e minute, pour connaître l'heure prévue de chacune.
+    assert sorted(crons, key=lambda c: int(c.split()[1])) == [f"37 {h} * * *" for h in range(24)]
+    timeout = int(re.search(r"timeout-minutes: (\d+)", text).group(1))  # type: ignore[union-attr]
+    assert 4 * 60 < timeout < 6 * 60  # 4 heures d'attente au plus, sous la limite de GitHub
+    assert "inputs.depart" not in text and not re.search(r"--depart\b(?!-)", text)

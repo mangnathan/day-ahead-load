@@ -208,3 +208,26 @@ def test_rules_of_published_levels_never_change() -> None:
     computed = {"2026-12-02": "repli : x", "2026-12-03": "repli : y"}
     rules = daily.merge_rules(previous_levels, {}, merged, computed)
     assert rules == {"2026-12-02": "repli : x"}  # le niveau déjà publié garde la règle M+3
+
+
+def at(text: str) -> datetime:
+    return datetime.fromisoformat(text).replace(tzinfo=UTC)
+
+
+def test_waiting_decision_follows_the_limit_30_minutes_before_noon_in_paris() -> None:
+    winter, summer = date(2026, 12, 3), date(2026, 7, 3)
+    assert daily.fallback_limit(winter) == pd.Timestamp("2026-12-02 10:30", tz="UTC")
+    assert daily.fallback_limit(summer) == pd.Timestamp("2026-07-02 09:30", tz="UTC")
+    assert daily.waiting_decision(at("2026-12-02T06:29"), winter) == "arreter"
+    assert daily.waiting_decision(at("2026-12-02T06:30"), winter) == "attendre"
+    assert daily.waiting_decision(at("2026-12-02T10:29"), winter) == "attendre"
+    assert daily.waiting_decision(at("2026-12-02T10:30"), winter) == "secours"
+    # Le départ de 6 h 53 UTC du 02/12/2026 n'aurait plus pris la météo de secours.
+    assert daily.waiting_decision(at("2026-12-02T06:53"), winter) == "attendre"
+
+
+def test_scheduled_delay_reads_the_hour_of_the_schedule() -> None:
+    started = datetime(2026, 12, 2, 6, 53, 4, tzinfo=UTC)
+    assert daily.scheduled_delay_hours("15 9 * * *", started) == 21.63
+    assert daily.scheduled_delay_hours("37 6 * * *", started) == 0.27
+    assert daily.scheduled_delay_hours("*/5 * * * *", started) is None

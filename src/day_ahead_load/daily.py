@@ -32,6 +32,10 @@ from day_ahead_load import weather_features as wf
 PARIS = "Europe/Paris"
 LEVEL_RULE_M3 = "règle M+3"
 SAFETY_MARGIN = timedelta(hours=2)
+# Entrée 33, complément du 02/12/2026 : calcul de secours permis seulement 30 minutes avant
+# midi ; un départ n'attend la météo du jour que dans les 4 heures qui précèdent.
+FALLBACK_MARGIN = timedelta(minutes=30)
+WAITING_WINDOW = timedelta(hours=4)
 RUN_DAYS_BACK = 4  # calculs de D-4 à D-1 : lissage sur 72 h et heures de D
 LABELS = [
     "prévisions produites par ce projet, pas des données RTE",
@@ -59,6 +63,44 @@ def deadline(day: date) -> pd.Timestamp:
 def run_ready(now: datetime, deposit: datetime) -> bool:
     """Le calcul est utilisable 2 h après son dépôt sur la copie AWS d'Open-Meteo (ADR 0001)."""
     return pd.Timestamp(deposit) + SAFETY_MARGIN <= pd.Timestamp(now)
+
+
+def fallback_limit(day: date) -> pd.Timestamp:
+    """30 minutes avant midi, heure de Paris, la veille : avant, jamais de calcul de secours.
+
+    Entrée 33, complément du 02/12/2026.
+    """
+    return deadline(day) - FALLBACK_MARGIN
+
+
+def waiting_decision(now: datetime, day: date) -> str:
+    """Ce que fait un départ quand la météo du jour n'est pas encore utilisable (entrée 33).
+
+    « arreter » s'il reste plus de 4 heures avant la limite : un départ suivant prendra le
+    relais ; « secours » à partir de la limite ; « attendre » entre les deux.
+    """
+    limit = fallback_limit(day)
+    moment = pd.Timestamp(now)
+    if moment >= limit:
+        return "secours"
+    return "arreter" if moment < limit - WAITING_WINDOW else "attendre"
+
+
+def scheduled_delay_hours(schedule: str, started: datetime) -> float | None:
+    """Retard d'un départ programmé « M H * * * » sur sa dernière heure prévue, en heures.
+
+    Rend None si l'expression n'a pas cette forme. Un retard de plus de 24 heures ne peut pas
+    être distingué d'un retard plus court du départ du lendemain.
+    """
+    parts = schedule.split()
+    if len(parts) != 5 or parts[2:] != ["*", "*", "*"] or not all(p.isdigit() for p in parts[:2]):
+        return None
+    minute, hour = int(parts[0]), int(parts[1])
+    moment = pd.Timestamp(started).tz_convert("UTC")
+    planned = moment.normalize() + pd.Timedelta(hours=hour, minutes=minute)
+    if planned > moment:
+        planned -= pd.Timedelta(days=1)
+    return round((moment - planned).total_seconds() / 3600, 2)
 
 
 def on_time(completed: datetime, day: date) -> str:

@@ -10,6 +10,9 @@ dependencies = [
     # Jours fériés français calculés sans appel réseau (licence MIT).
     "holidays>=0.60",
     "lightgbm>=4.5",
+    # Preuve OpenTimestamps de l'heure des fichiers publiés (entrée 32), LGPL 3.0 ou ultérieure,
+    # utilisée sans modification.
+    "opentimestamps==0.5.0",
     "pandas>=2.2",
     "pyarrow>=21",
     # Base des fuseaux horaires : Windows n'en fournit pas, et l'heure de Paris est partout.
@@ -61,6 +64,11 @@ select = [
 python_version = "3.12"
 strict = true
 files = ["src", "scripts"]
+
+[[tool.mypy.overrides]]
+# La bibliothèque OpenTimestamps ne publie pas ses types.
+module = ["opentimestamps.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

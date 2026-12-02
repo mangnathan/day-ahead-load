@@ -56,7 +56,14 @@ def script(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[ModuleType,
         fetched.append(run_day)
         return national_run(run_day)
 
-    monkeypatch.setattr(module.daily, "now_utc", lambda: NOW)
+    clock = [NOW]
+
+    def fake_pause(seconds: float) -> None:  # l'horloge avance, rien n'attend vraiment
+        clock[0] += timedelta(seconds=seconds)
+
+    monkeypatch.setattr(module.daily, "now_utc", lambda: clock[0])
+    monkeypatch.setattr(module, "pause", fake_pause)
+    monkeypatch.setattr(module, "CLOCK", clock, raising=False)
     monkeypatch.setattr(module, "fetch_run", fake_fetch)
     monkeypatch.setattr(module, "load_artefacts", lambda: (model, offsets, {"modele_sha256": "x"}))
     level = tmp_path / "niveau" / "2026-11.json"
@@ -65,31 +72,62 @@ def script(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[ModuleType,
     return module, tmp_path, fetched
 
 
-def run(module: ModuleType, root: Path, start: str, monkeypatch: pytest.MonkeyPatch) -> int:
-    monkeypatch.setattr(sys, "argv", ["daily_forecast", "--donnees", str(root), "--depart", start])
+def run(module: ModuleType, root: Path, monkeypatch: pytest.MonkeyPatch) -> int:
+    monkeypatch.setattr(sys, "argv", ["daily_forecast", "--donnees", str(root)])
     return int(module.main())
 
 
-def test_first_start_stops_cleanly_when_the_run_is_not_ready(
+def test_a_start_more_than_four_hours_before_the_limit_stops_without_any_call(
     script: tuple[ModuleType, Path, list[date]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     module, root, fetched = script
-    monkeypatch.setattr(module, "deposit_time", lambda d: NOW - timedelta(minutes=30))
-    assert run(module, root, "premier", monkeypatch) == 0
+    module.CLOCK[0] = datetime(2026, 11, 25, 6, 29, tzinfo=UTC)  # limite : 10 h 30 UTC
+    calls: list[date] = []
+    monkeypatch.setattr(module, "deposit_time", lambda d: calls.append(d))
+    assert run(module, root, monkeypatch) == 0
     assert not (root / "previsions" / f"{DAY}.json").exists()
-    assert fetched == []
+    assert fetched == [] and calls == []
 
 
-def test_second_start_uses_the_fallback_run_and_records_it(
+def test_a_start_waits_for_the_weather_of_the_day_then_computes_without_fallback(
+    script: tuple[ModuleType, Path, list[date]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module, root, _ = script
+    module.CLOCK[0] = datetime(2026, 11, 25, 7, 0, tzinfo=UTC)
+    deposit = datetime(2026, 11, 25, 6, 0, tzinfo=UTC)  # utilisable à 8 h UTC
+    monkeypatch.setattr(module, "deposit_time", lambda d: deposit)
+    assert run(module, root, monkeypatch) == 0
+    record = json.loads((root / "previsions" / f"{DAY}.json").read_text(encoding="utf-8"))
+    assert record["execution"]["calcul_de_secours_pour_la_veille"] is False
+    assert record["execution"]["attente_de_la_meteo_min"] == 60
+
+
+def test_the_fallback_is_used_only_at_the_limit_30_minutes_before_noon(
     script: tuple[ModuleType, Path, list[date]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     module, root, fetched = script
+    module.CLOCK[0] = datetime(2026, 11, 25, 9, 55, tzinfo=UTC)
     monkeypatch.setattr(module, "deposit_time", lambda d: None)
-    assert run(module, root, "second", monkeypatch) == 0
+    assert run(module, root, monkeypatch) == 0
+    assert module.CLOCK[0] == datetime(2026, 11, 25, 10, 30, tzinfo=UTC)
     record = json.loads((root / "previsions" / f"{DAY}.json").read_text(encoding="utf-8"))
     assert record["execution"]["calcul_de_secours_pour_la_veille"] is True
+    assert record["execution"]["attente_de_la_meteo_min"] == 35
     assert DAY - timedelta(days=1) not in fetched
     assert record["contenu_sha256"] == daily.content_sha256(record["contenu"])
+
+
+def test_a_scheduled_start_records_its_schedule_and_a_manual_one_says_so(
+    script: tuple[ModuleType, Path, list[date]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module, _, _ = script
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "schedule")
+    monkeypatch.setenv("PROGRAMMATION", "37 8 * * *")
+    assert module.trigger() == {"depart": "programmé", "programmation": "37 8 * * *"}
+    monkeypatch.setenv("PROGRAMMATION", "37 8 * * * ; rm -rf /")
+    assert module.trigger() == {"depart": "manuel"}
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_dispatch")
+    assert module.trigger() == {"depart": "manuel"}
 
 
 def test_a_ready_run_gives_one_forecast_that_a_second_run_never_overwrites(
@@ -97,11 +135,11 @@ def test_a_ready_run_gives_one_forecast_that_a_second_run_never_overwrites(
 ) -> None:
     module, root, fetched = script
     monkeypatch.setattr(module, "deposit_time", lambda d: NOW - timedelta(hours=3))
-    assert run(module, root, "premier", monkeypatch) == 0
+    assert run(module, root, monkeypatch) == 0
     path = root / "previsions" / f"{DAY}.json"
     first = path.read_bytes()
     assert sorted(fetched) == [DAY - timedelta(days=k) for k in range(4, 0, -1)]
-    assert run(module, root, "second", monkeypatch) == 0
+    assert run(module, root, monkeypatch) == 0
     assert path.read_bytes() == first
     content = json.loads(first)["contenu"]
     assert len(content["demi_heures"]) == 48
@@ -114,7 +152,7 @@ def test_a_missing_level_gives_an_absence_and_a_failure(
     module, root, _ = script
     (root / "niveau" / "2026-11.json").unlink()
     monkeypatch.setattr(module, "deposit_time", lambda d: NOW - timedelta(hours=3))
-    assert run(module, root, "premier", monkeypatch) == 1
+    assert run(module, root, monkeypatch) == 1
     absence = json.loads((root / "absences" / f"{DAY}.json").read_text(encoding="utf-8"))
     assert "niveau" in absence["cause"]
     assert not (root / "previsions" / f"{DAY}.json").exists()
@@ -132,7 +170,7 @@ def test_an_exhausted_time_budget_gives_an_absence_not_a_hang(
 
     monkeypatch.setattr(module, "fetch_run", slow_fetch)
     monkeypatch.setattr(module, "deposit_time", lambda d: NOW - timedelta(hours=3))
-    assert run(module, root, "premier", monkeypatch) == 1
+    assert run(module, root, monkeypatch) == 1
     absence = json.loads((root / "absences" / f"{DAY}.json").read_text(encoding="utf-8"))
     assert "temperature_lissee_72h" in absence["cause"]
     assert (root / "meteo" / f"run-{DAY - timedelta(days=1)}.csv").exists()
@@ -143,7 +181,7 @@ def test_the_forecast_publishes_the_rule_of_its_level(
 ) -> None:
     module, root, _ = script
     monkeypatch.setattr(module, "deposit_time", lambda d: NOW - timedelta(hours=3))
-    assert run(module, root, "premier", monkeypatch) == 0
+    assert run(module, root, monkeypatch) == 0
     content = json.loads((root / "previsions" / f"{DAY}.json").read_text(encoding="utf-8"))
     assert content["contenu"]["regle_du_niveau"] == daily.LEVEL_RULE_M3  # fichier sans règles
 
