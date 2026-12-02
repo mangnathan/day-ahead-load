@@ -874,3 +874,22 @@ Comparaisons sur la validation : 13, inchangé. Cette entrée ne touche ni au mo
 - **Échec** : 4 jours sur 7 ou moins. L'option est abandonnée et le lancement manuel reste la règle, en attendant une autre solution gratuite.
 
 **Limites.** Un retard de plus de 14 heures ou des départs abandonnés par GitHub font manquer la prévision ; le recours manuel reste alors nécessaire. Les départs qui attendent occupent une machine de GitHub pendant plusieurs heures, sans coût pour un dépôt public. La page de démonstration se reconstruit après chaque exécution, y compris celles qui s'arrêtent sans rien écrire. La règle des 60 jours d'inactivité reste à surveiller : la documentation ne dit pas si les écritures quotidiennes sur la branche de données comptent comme activité.
+
+### Complément du 02/12/2026, avant le code
+
+**Constat.** Le second départ programmé du 01/12/2026, prévu à 9 h 15 UTC, est parti le 02/12 à 6 h 53 UTC, avec 21 h 38 de retard. Arrivé avant que la météo du jour soit utilisable, il a appliqué la règle du second départ et calculé la prévision du 03/12 avec la météo de secours, celle de la veille. Cette prévision est publiée, « à l'heure », et ne sera pas réécrite. Deux points de la règle ci-dessus tombent : un retard de 21 h 38 dépasse la couverture du point 4, et un second départ très en retard dégrade la prévision au lieu de la sauver. Le lancement manuel du même matin, depuis la branche de la v1.1, a trouvé la prévision déjà écrite : la preuve de l'entrée 32 n'a donc pas pu être essayée.
+
+**La règle devient**, à la place des points 1, 2 et 4 :
+
+1. **Un départ programmé par heure, toute la journée**, à la 37e minute. Les départs d'un même jour arrivent à peu près avec le même retard (30 à 60 minutes d'écart mesuré pour 55 minutes programmées) : quel que soit ce retard, ils arrivent donc environ une fois par heure.
+2. **Chaque départ, programmé ou manuel**, appelle « limite » l'instant situé 30 minutes avant midi, heure de Paris, la veille du jour livré, et :
+   - s'arrête aussitôt si la prévision ou l'absence du jour livré existe déjà ;
+   - calcule si la météo du jour est utilisable ;
+   - sinon, s'arrête sans rien écrire s'il reste plus de 4 heures avant la limite : un départ suivant prendra le relais ;
+   - sinon, attend la météo du jour, avec un contrôle toutes les 10 minutes, jusqu'à la limite au plus ;
+   - à la limite, si la météo du jour n'est toujours pas utilisable, calcule avec la météo de secours.
+   La distinction entre premier et second départ disparaît. La météo de secours n'est plus jamais utilisée avant la limite.
+3. **Un départ qui arrive après midi** pour un jour encore sans prévision calcule quand même : la prévision est publiée « en retard », comme en v0.4.
+4. **Couverture.** Il suffit qu'un départ arrive dans les 4 heures qui précèdent la limite, ou entre la limite et midi. Avec un départ par heure, environ quatre départs tombent dans cette fenêtre chaque jour, quel que soit le retard. La prévision ne manque que si GitHub abandonne ou retarde fortement tous ces départs.
+
+Les points 3, 5 et 6, les critères et les limites ci-dessus restent valables. Limites ajoutées : 24 départs par jour, dont la plupart s'arrêtent en moins d'une minute ; la page de démonstration se reconstruit après chacun.
