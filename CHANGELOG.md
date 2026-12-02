@@ -7,6 +7,9 @@ Les évolutions notables du projet sont notées ici, selon le format [Keep a Cha
 ### Ajouté
 - Preuve durable de l'heure de chaque fichier publié par la chaîne (journal des choix, entrée 32), parce que GitHub efface les fiches d'exécution après 90 jours : une publication GitHub verrouillée par jour livré, qui contient le fichier, et un ancrage OpenTimestamps de son empreinte dans `preuves/` sur la branche de données, complété par les exécutions suivantes. La preuve tourne après la publication et ne la bloque jamais ; au plus 10 appels aux calendriers par exécution. Script de vérification sans jeton (`scripts/pipeline/verify_proofs.py`) et tests sur un calendrier factice.
 
+### Modifié
+- README relu selon les guides de rédaction de GitHub et de Make a README : chaque terme expliqué à sa première apparition (erreur moyenne, fourchette à 80 %, valeur centrale, ECMWF, UTC, CI, notes de décision), nouvelles sections « Utiliser les prévisions », avec un exemple vérifié sur un fichier publié, et « Signaler un problème », chiffres de la validation repliés, retards de GitHub corrigés (8 à 13 heures, le départ du 30/11/2026 compris), résumé anglais réorganisé en sections courtes. Schéma du README sans le volume d'achat, abandonné après le test. Aucun chiffre de résultat ne change.
+
 ## [v1.0] — 2026-12-01
 
 Ouverture unique de l'année de test (du 01/09/2025 au 31/08/2026) et verdict sur les quatre critères fixés avant tout modèle (ADR 0007). Précision de la prévision atteinte de justesse (3,14 %, 2,04 fois moins d'erreur que de répéter la semaine précédente) ; fourchette précise mais trop étroite (66,1 % et 86,3 % au lieu de 80 % et 95 %) ; règle d'achat plus chère que la prévision centrale, abandonnée. Étiquette de tous les résultats : météo prévue rejouée sur environ 8 mois sur 12, avantage possible.
