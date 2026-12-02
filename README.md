@@ -26,7 +26,12 @@ Les dates des commits ne prouvent rien : elles se règlent à la main. Chaque fi
 - l'heure de fin de l'étape de prévision, lue de la même façon, et le statut qui en découle : « à l'heure » si elle précède midi, heure de Paris, la veille du jour livré, sinon « en retard » ;
 - l'empreinte sha256 du contenu de prévision (`contenu_sha256`), aussi écrite dans le journal de l'exécution.
 
-Limite : GitHub ne garde les journaux d'exécution que pendant une durée limitée. Passé ce délai, il reste la prévision, son empreinte et l'identifiant de l'exécution.
+GitHub efface les fiches d'exécution d'un dépôt public après 90 jours au plus. Depuis la v1.1, deux preuves durables s'y ajoutent pour chaque fichier publié, prévision ou absence (journal des choix du dépôt principal, entrée 32) :
+
+- une **publication GitHub verrouillée**, `preuve-AAAA-MM-JJ`, qui contient le fichier octet pour octet. GitHub y enregistre l'heure de dépôt et l'empreinte sha256 de la pièce jointe ; une fois publiée, elle ne peut plus être modifiée ni supprimée ;
+- un **ancrage OpenTimestamps** de l'empreinte du fichier, dans `preuves/AAAA-MM-JJ.json.ots`. Il est complété quelques heures plus tard, quand l'empreinte entre dans un bloc de la chaîne Bitcoin, et prouve alors que le fichier existait avant ce bloc, sans dépendre de GitHub. Sa vérification complète demande un nœud Bitcoin (commande `ots verify` de l'outil OpenTimestamps).
+
+Le script `scripts/pipeline/verify_proofs.py` du dépôt principal vérifie les deux, sans jeton. Les jours livrés avant la mise en service de ces preuves n'ont que la capture de leur fiche d'exécution dans la Wayback Machine de l'Internet Archive.
 
 ## Sources et licences
 
