@@ -239,6 +239,9 @@ uv run python scripts/evaluation/open_test.py --periode validation
 git fetch origin donnees/previsions
 uv run python scripts/pipeline/verify_proofs.py --depuis 2026-12-03
 
+# v1.1 : bilan de la semaine d'observation (une quinzaine de requêtes sans jeton)
+uv run python scripts/pipeline/observation_v1_1.py --depuis 2026-12-04 --jusqu-au 2026-12-10
+
 # Figure et schéma de ce README, puis rapports
 uv run python scripts/docs/readme_figure.py
 uv run python scripts/docs/readme_diagram.py
