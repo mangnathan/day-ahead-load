@@ -7,7 +7,10 @@ Les évolutions notables du projet sont notées ici, selon le format [Keep a Cha
 ### Ajouté
 - Preuve durable de l'heure de chaque fichier publié par la chaîne (journal des choix, entrée 32), parce que GitHub efface les fiches d'exécution après 90 jours : une publication GitHub verrouillée par jour livré, qui contient le fichier, et un ancrage OpenTimestamps de son empreinte dans `preuves/` sur la branche de données, complété par les exécutions suivantes. La preuve tourne après la publication et ne la bloque jamais ; au plus 10 appels aux calendriers par exécution. Script de vérification sans jeton (`scripts/pipeline/verify_proofs.py`) et tests sur un calendrier factice.
 
+- Démarrage automatique de la chaîne (journal des choix, entrée 33 et son complément du 02/12/2026), parce que GitHub a retardé ses départs programmés de 8 à 21 h 38 : un départ programmé par heure, toute la journée. Chaque départ s'arrête si le jour est déjà traité ou s'il reste plus de 4 heures avant la limite, attend sinon la météo du jour en la vérifiant toutes les 10 minutes, et n'applique le calcul de secours qu'à la limite, 30 minutes avant midi, heure de Paris. Chaque prévision enregistre si son départ était programmé ou manuel, l'heure prévue du départ et la durée de l'attente.
+
 ### Modifié
+- Chaîne quotidienne : la distinction entre premier et second départ disparaît. Le 02/12/2026, un second départ arrivé à 6 h 53 UTC avait calculé la prévision du 03/12 avec la météo de secours, faute d'attendre la météo du jour.
 - README relu selon les guides de rédaction de GitHub et de Make a README : chaque terme expliqué à sa première apparition (erreur moyenne, fourchette à 80 %, valeur centrale, ECMWF, UTC, CI, notes de décision), nouvelles sections « Utiliser les prévisions », avec un exemple vérifié sur un fichier publié, et « Signaler un problème », chiffres de la validation repliés, retards de GitHub corrigés (8 à 13 heures, le départ du 30/11/2026 compris), résumé anglais réorganisé en sections courtes. Schéma du README sans le volume d'achat, abandonné après le test. Aucun chiffre de résultat ne change.
 
 ## [v1.0] — 2026-12-01
