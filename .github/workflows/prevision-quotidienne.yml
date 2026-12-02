@@ -1,25 +1,43 @@
 # Prévoit chaque jour la consommation du lendemain, avant midi heure de Paris la veille
-# (journal des choix, entrée 27). Deux départs : le premier s'arrête proprement si le calcul
-# ECMWF de 00 UTC n'est pas encore disponible (dépôt sur la copie AWS d'Open-Meteo + 2 h), le
-# second réessaie et applique le calcul de secours. Une seule prévision par jour livré, jamais
-# écrasée. La prévision est écrite sur la branche donnees/previsions, avec l'identifiant de
-# l'exécution, les heures enregistrées par GitHub et l'empreinte sha256 de son contenu.
+# (journal des choix, entrées 27 et 33). Un départ programmé par heure, toute la journée :
+# GitHub les retarde de 8 à plus de 21 heures, mais à peu près d'autant chaque jour, si bien
+# qu'ils arrivent environ une fois par heure. Chaque départ s'arrête si le jour est déjà traité
+# ou s'il est trop tôt, attend sinon la météo du jour, et n'applique le calcul de secours que
+# 30 minutes avant midi. Une seule prévision par jour livré, jamais écrasée, écrite sur la
+# branche donnees/previsions avec l'identifiant de l'exécution, les heures enregistrées par
+# GitHub, l'empreinte sha256 de son contenu, puis ses deux preuves durables (entrée 32).
 # Séparé de la CI : la CI et les tests ne font aucun appel réseau.
 name: Prévision quotidienne
 
 on:
   schedule:
-    # 95 calculs mesurés : disponibles (dépôt + 2 h) entre 7 h 52 et 9 h 09 UTC. Midi à Paris
-    # tombe à 10 h UTC en été et 11 h UTC en hiver. GitHub peut retarder un départ.
-    - cron: "20 8 * * *"
-    - cron: "15 9 * * *"
+    # Une ligne par heure, à la 37e minute, loin du début d'heure où GitHub est le plus chargé.
+    # Chaque ligne est distincte pour que l'heure prévue de chaque départ soit connue.
+    - cron: "37 0 * * *"
+    - cron: "37 1 * * *"
+    - cron: "37 2 * * *"
+    - cron: "37 3 * * *"
+    - cron: "37 4 * * *"
+    - cron: "37 5 * * *"
+    - cron: "37 6 * * *"
+    - cron: "37 7 * * *"
+    - cron: "37 8 * * *"
+    - cron: "37 9 * * *"
+    - cron: "37 10 * * *"
+    - cron: "37 11 * * *"
+    - cron: "37 12 * * *"
+    - cron: "37 13 * * *"
+    - cron: "37 14 * * *"
+    - cron: "37 15 * * *"
+    - cron: "37 16 * * *"
+    - cron: "37 17 * * *"
+    - cron: "37 18 * * *"
+    - cron: "37 19 * * *"
+    - cron: "37 20 * * *"
+    - cron: "37 21 * * *"
+    - cron: "37 22 * * *"
+    - cron: "37 23 * * *"
   workflow_dispatch:
-    inputs:
-      depart:
-        description: "Départ simulé"
-        type: choice
-        options: [second, premier]
-        default: second
 
 permissions:
   contents: write
@@ -37,7 +55,8 @@ jobs:
   prevision:
     name: Prévision du lendemain
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # Jusqu'à 4 heures d'attente de la météo du jour, puis le calcul (entrée 33).
+    timeout-minutes: 270
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -63,8 +82,8 @@ jobs:
       - name: Prévoir
         id: prevoir
         env:
-          DEPART: ${{ github.event_name == 'workflow_dispatch' && inputs.depart || (github.event.schedule == '20 8 * * *' && 'premier' || 'second') }}
-        run: uv run --no-sync python scripts/pipeline/daily_forecast.py --donnees donnees --depart "$DEPART"
+          PROGRAMMATION: ${{ github.event.schedule }}
+        run: uv run --no-sync python scripts/pipeline/daily_forecast.py --donnees donnees
 
       # Le jeton ne sert qu'à lire les heures enregistrées par GitHub ; le script Python, qui lit
       # un fichier construit à partir de données extérieures, tourne ensuite sans lui.

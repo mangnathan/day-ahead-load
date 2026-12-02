@@ -109,3 +109,15 @@ def test_the_proof_steps_give_the_token_only_to_the_steps_that_write() -> None:
     ):
         # Une absence fait échouer l'étape de prévision : elle doit quand même recevoir sa preuve.
         assert "always()" in steps[name]
+
+
+def test_the_daily_chain_has_one_distinct_start_per_hour_and_room_to_wait() -> None:
+    text = (ROOT / ".github" / "workflows" / "prevision-quotidienne.yml").read_text(
+        encoding="utf-8"
+    )
+    crons = re.findall(r'^\s+- cron: "(.+)"$', text, re.MULTILINE)
+    # Entrée 33 : 24 lignes distinctes, à la 37e minute, pour connaître l'heure prévue de chacune.
+    assert sorted(crons, key=lambda c: int(c.split()[1])) == [f"37 {h} * * *" for h in range(24)]
+    timeout = int(re.search(r"timeout-minutes: (\d+)", text).group(1))  # type: ignore[union-attr]
+    assert 4 * 60 < timeout < 6 * 60  # 4 heures d'attente au plus, sous la limite de GitHub
+    assert "inputs.depart" not in text and not re.search(r"--depart\b(?!-)", text)
