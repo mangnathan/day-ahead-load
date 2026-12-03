@@ -1,7 +1,8 @@
 """v1.1 : bilan de la semaine d'observation (journal des choix, entrées 32 et 33).
 
     git fetch origin donnees/previsions
-    uv run python scripts/pipeline/observation_v1_1.py --depuis 2026-12-04 --jusqu-au 2026-12-10
+    uv run python scripts/pipeline/observation_v1_1.py --depuis 2026-12-05 --jusqu-au 2026-12-11
+        --hors-semaine 2026-12-04
 
 Pour chaque jour livré de la période : le départ qui a calculé (programmé ou manuel), son
 retard sur l'heure prévue, l'attente de la météo, le statut, puis les deux preuves de l'heure
@@ -119,23 +120,31 @@ def main() -> None:
     parser.add_argument("--ref", default="origin/donnees/previsions")
     parser.add_argument("--depuis", type=date.fromisoformat, required=True)
     parser.add_argument("--jusqu-au", type=date.fromisoformat, required=True)
+    # Jours publiés dans le bilan mais hors de la semaine jugée (entrée 33, ajout du 03/12/2026).
+    parser.add_argument("--hors-semaine", type=date.fromisoformat, nargs="*", default=[])
     args = parser.parse_args()
 
     now = datetime.now(UTC)
     found = releases()
+
+    def summarise(day: date) -> dict[str, Any] | None:
+        entry = published(args.ref, day)
+        if entry is None:
+            return None
+        folder, data = entry
+        ots, completed = anchor(args.ref, day, data)
+        return observation.day_summary(day, data, folder, found.get(str(day)), ots, completed, now)
+
     rows, missing = [], []
     day = args.depuis
     while day <= args.jusqu_au:
-        entry = published(args.ref, day)
-        if entry is None:
+        row = summarise(day)
+        if row is None:
             missing.append(str(day))
         else:
-            folder, data = entry
-            ots, completed = anchor(args.ref, day, data)
-            rows.append(
-                observation.day_summary(day, data, folder, found.get(str(day)), ots, completed, now)
-            )
+            rows.append(row)
         day += timedelta(days=1)
+    outside = [row for row in map(summarise, args.hors_semaine) if row is not None]
     body = {
         "periode": {
             "premier_jour_livre": str(args.depuis),
@@ -145,8 +154,17 @@ def main() -> None:
         "source": "historique Git de la branche donnees/previsions et API publique de GitHub",
         "jours": rows,
         "jours_sans_fichier": missing,
+        "jours_hors_semaine_d_observation": outside,
         "departs_programmes_arrives_par_jour": arrivals(args.depuis, args.jusqu_au),
-        "verdicts": observation.verdicts(rows, missing, DAYS),
+        # Un jour encore à venir n'est pas un jour manqué : pas de verdict avant la fin.
+        "verdicts": (
+            observation.verdicts(rows, missing, DAYS)
+            if args.jusqu_au < now.date()
+            else {
+                "demarrage_automatique": "période pas terminée",
+                "preuve_durable": "période pas terminée",
+            }
+        ),
     }
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(
