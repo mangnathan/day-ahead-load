@@ -240,7 +240,7 @@ git fetch origin donnees/previsions
 uv run python scripts/pipeline/verify_proofs.py --depuis 2026-12-03
 
 # v1.1 : bilan de la semaine d'observation (une quinzaine de requêtes sans jeton)
-uv run python scripts/pipeline/observation_v1_1.py --depuis 2026-12-04 --jusqu-au 2026-12-10
+uv run python scripts/pipeline/observation_v1_1.py --depuis 2026-12-05 --jusqu-au 2026-12-11 --hors-semaine 2026-12-04
 
 # Figure et schéma de ce README, puis rapports
 uv run python scripts/docs/readme_figure.py
