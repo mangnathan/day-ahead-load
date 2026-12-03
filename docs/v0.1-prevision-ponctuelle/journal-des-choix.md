@@ -893,3 +893,9 @@ Comparaisons sur la validation : 13, inchangé. Cette entrée ne touche ni au mo
 4. **Couverture.** Il suffit qu'un départ arrive dans les 4 heures qui précèdent la limite, ou entre la limite et midi. Avec un départ par heure, environ quatre départs tombent dans cette fenêtre chaque jour, quel que soit le retard. La prévision ne manque que si GitHub abandonne ou retarde fortement tous ces départs.
 
 Les points 3, 5 et 6, les critères et les limites ci-dessus restent valables. Limites ajoutées : 24 départs par jour, dont la plupart s'arrêtent en moins d'une minute ; la page de démonstration se reconstruit après chacun.
+
+### Ajout du 03/12/2026, avant le résultat de tout jour concerné : la semaine d'observation
+
+La règle fait commencer la semaine d'observation après la fusion sur la branche principale, faite le 02/12/2026 vers 10 h 40 UTC. Le jour livré du 04/12 ne pouvait pas être calculé par un nouveau départ : le premier, programmé le 02/12 à 11 h 37 UTC, ne pouvait arriver qu'avec le retard alors constaté, environ 24 heures (départ du niveau mensuel programmé le 02/12 et parti le 03/12 à 6 h 03 UTC), donc après la limite du 03/12 à 10 h 30 UTC. À 10 h UTC le 03/12, aucun nouveau départ n'était arrivé. La prévision du 04/12 a été lancée à la main, à 9 h 55 UTC, et ses deux preuves ont fonctionné.
+
+**La semaine d'observation porte donc sur les jours livrés du 05 au 11/12/2026.** Le 04/12 en est exclu pour cette seule raison, mesurée, et non pour son résultat : il reste publié dans le bilan, avec la mention « hors semaine d'observation ». Cet ajout est écrit avant toute prévision de la semaine. Le bilan est lancé le 14/12/2026, quand l'ancrage du 11/12 a eu ses 72 heures. Les critères et les verdicts ne changent pas.
