@@ -1,10 +1,10 @@
 {
  "mois_de_decision": "2026-12",
  "source": "éCO2mix (RTE, via ODRÉ), Licence Ouverte 2.0",
- "telecharge_le": "2026-12-03T06:05:14+00:00",
+ "telecharge_le": "2026-12-09T19:53:13+00:00",
  "fichiers_sha256": {
-  "eco2mix-national-cons-def": "864f8942b0224e414c9cd244a793e1f0150dfc8f363f723da92577b03563f647",
-  "eco2mix-national-tr": "15502724c74ead3975dfd837f646d7c9668fd6f1189b50e09dd03cd27ec28aa5"
+  "eco2mix-national-cons-def": "b7556805326907e2fa503df7f5cb1e2395466a2bc70eaf74fa6c234a554b1bc8",
+  "eco2mix-national-tr": "9c5d4ee0b9d99ae048d9aadeff55da46dbbaa0f80d219af48c34084d45042536"
  },
  "regle": "moyenne des 52 dernières semaines de consolidé publié à midi la veille (M+3) ; si cette fenêtre est incomplète, repli sur les 52 semaines arrêtées au dernier mois consolidé publié (journal des choix, entrée 29)",
  "consolide_publie_jusqu_au": "2026-08-31",
