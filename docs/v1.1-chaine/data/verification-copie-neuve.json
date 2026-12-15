@@ -1,0 +1,223 @@
+[
+  {
+    "jour": "2026-12-04",
+    "empreinte_sha256": "db0ee0bedd4b0f9fdf31eb0ae738c8693ee45a01d8b6f6d1771a35dc220cef80",
+    "publication": "verrouillée",
+    "empreinte_identique": true,
+    "depot_utc": "2026-12-03T09:56:16Z",
+    "heure_de_depot": "avant midi la veille",
+    "publication_conforme": true,
+    "depot_apres_la_prevision_min": 0.1,
+    "depot_dans_les_10_minutes": true,
+    "ancrage": "complet",
+    "blocs_bitcoin": [
+      978608
+    ],
+    "ancrage_conforme": true,
+    "fichier": "previsions/2026-12-04.json"
+  },
+  {
+    "jour": "2026-12-05",
+    "empreinte_sha256": "e38fd92813f7c6a0bf1fd84b7dd70159176337be3aaf5fc5afdbc6261ccf8d62",
+    "publication": "verrouillée",
+    "empreinte_identique": true,
+    "depot_utc": "2026-12-04T08:36:01Z",
+    "heure_de_depot": "avant midi la veille",
+    "publication_conforme": true,
+    "depot_apres_la_prevision_min": 0.1,
+    "depot_dans_les_10_minutes": true,
+    "ancrage": "complet",
+    "blocs_bitcoin": [
+      978741
+    ],
+    "ancrage_conforme": true,
+    "fichier": "previsions/2026-12-05.json"
+  },
+  {
+    "jour": "2026-12-06",
+    "empreinte_sha256": "811db1ba50f5cb91b6c473ae4284e704e6762a1c5a1da38fa5b854f815f5d190",
+    "publication": "verrouillée",
+    "empreinte_identique": true,
+    "depot_utc": "2026-12-05T08:31:36Z",
+    "heure_de_depot": "avant midi la veille",
+    "publication_conforme": true,
+    "depot_apres_la_prevision_min": 0.1,
+    "depot_dans_les_10_minutes": true,
+    "ancrage": "complet",
+    "blocs_bitcoin": [
+      978862
+    ],
+    "ancrage_conforme": true,
+    "fichier": "previsions/2026-12-06.json"
+  },
+  {
+    "jour": "2026-12-07",
+    "empreinte_sha256": "83130b9911099cba85fda1f689285ba7d43a9b3a4f8d6eb5ef806fea13d05b82",
+    "publication": "verrouillée",
+    "empreinte_identique": true,
+    "depot_utc": "2026-12-06T08:34:43Z",
+    "heure_de_depot": "avant midi la veille",
+    "publication_conforme": true,
+    "depot_apres_la_prevision_min": 0.1,
+    "depot_dans_les_10_minutes": true,
+    "ancrage": "complet",
+    "blocs_bitcoin": [
+      978994
+    ],
+    "ancrage_conforme": true,
+    "fichier": "previsions/2026-12-07.json"
+  },
+  {
+    "jour": "2026-12-08",
+    "empreinte_sha256": "918fdbd9cfe561f74197a47a1b4db43e5990be624d5e75b46f3e4043bcb4c327",
+    "publication": "verrouillée",
+    "empreinte_identique": true,
+    "depot_utc": "2026-12-07T08:52:57Z",
+    "heure_de_depot": "avant midi la veille",
+    "publication_conforme": true,
+    "depot_apres_la_prevision_min": 0.1,
+    "depot_dans_les_10_minutes": true,
+    "ancrage": "complet",
+    "blocs_bitcoin": [
+      979143
+    ],
+    "ancrage_conforme": true,
+    "fichier": "previsions/2026-12-08.json"
+  },
+  {
+    "jour": "2026-12-09",
+    "empreinte_sha256": "d8a9f279d14bd9f0075d2b44673809971ffdf92d24d5f53d7fc169cc9de8af65",
+    "publication": "verrouillée",
+    "empreinte_identique": true,
+    "depot_utc": "2026-12-08T08:32:45Z",
+    "heure_de_depot": "avant midi la veille",
+    "publication_conforme": true,
+    "depot_apres_la_prevision_min": 0.1,
+    "depot_dans_les_10_minutes": true,
+    "ancrage": "complet",
+    "blocs_bitcoin": [
+      979260
+    ],
+    "ancrage_conforme": true,
+    "fichier": "previsions/2026-12-09.json"
+  },
+  {
+    "jour": "2026-12-10",
+    "empreinte_sha256": "27c765666ef71b8c9bd6c44466cbb21c9b8b3f8d549e36eff92a01d5f9419710",
+    "publication": "verrouillée",
+    "empreinte_identique": true,
+    "depot_utc": "2026-12-09T08:37:55Z",
+    "heure_de_depot": "avant midi la veille",
+    "publication_conforme": true,
+    "depot_apres_la_prevision_min": 0.1,
+    "depot_dans_les_10_minutes": true,
+    "ancrage": "complet",
+    "blocs_bitcoin": [
+      979401
+    ],
+    "ancrage_conforme": true,
+    "fichier": "previsions/2026-12-10.json"
+  },
+  {
+    "jour": "2026-12-11",
+    "empreinte_sha256": "5e36f79b59eecf702fc0692f2de39672c17a3c5e75b019782fa6930153e6f610",
+    "publication": "verrouillée",
+    "empreinte_identique": true,
+    "depot_utc": "2026-12-10T08:37:43Z",
+    "heure_de_depot": "avant midi la veille",
+    "publication_conforme": true,
+    "depot_apres_la_prevision_min": 0.1,
+    "depot_dans_les_10_minutes": true,
+    "ancrage": "complet",
+    "blocs_bitcoin": [
+      979527
+    ],
+    "ancrage_conforme": true,
+    "fichier": "previsions/2026-12-11.json"
+  },
+  {
+    "jour": "2026-12-12",
+    "empreinte_sha256": "d5f808c47fd224e9eba6da91c0ba776c44d587bb86740933c20a9027ffbc6219",
+    "publication": "verrouillée",
+    "empreinte_identique": true,
+    "depot_utc": "2026-12-11T08:48:31Z",
+    "heure_de_depot": "avant midi la veille",
+    "publication_conforme": true,
+    "depot_apres_la_prevision_min": 0.1,
+    "depot_dans_les_10_minutes": true,
+    "ancrage": "complet",
+    "blocs_bitcoin": [
+      979666
+    ],
+    "ancrage_conforme": true,
+    "fichier": "previsions/2026-12-12.json"
+  },
+  {
+    "jour": "2026-12-13",
+    "empreinte_sha256": "199d681518af9c0fab1fad4192b0b56f055c3c90cec0a5eefd0a4d1d8b045384",
+    "publication": "verrouillée",
+    "empreinte_identique": true,
+    "depot_utc": "2026-12-12T08:35:08Z",
+    "heure_de_depot": "avant midi la veille",
+    "publication_conforme": true,
+    "depot_apres_la_prevision_min": 0.1,
+    "depot_dans_les_10_minutes": true,
+    "ancrage": "complet",
+    "blocs_bitcoin": [
+      979792
+    ],
+    "ancrage_conforme": true,
+    "fichier": "previsions/2026-12-13.json"
+  },
+  {
+    "jour": "2026-12-14",
+    "empreinte_sha256": "474ad4dae2633bdb74c71e364bcfdcd8b0c50bbe190748a4c3df7eded41971bd",
+    "publication": "verrouillée",
+    "empreinte_identique": true,
+    "depot_utc": "2026-12-13T08:36:40Z",
+    "heure_de_depot": "avant midi la veille",
+    "publication_conforme": true,
+    "depot_apres_la_prevision_min": 0.1,
+    "depot_dans_les_10_minutes": true,
+    "ancrage": "complet",
+    "blocs_bitcoin": [
+      979956
+    ],
+    "ancrage_conforme": true,
+    "fichier": "previsions/2026-12-14.json"
+  },
+  {
+    "jour": "2026-12-15",
+    "empreinte_sha256": "f3244c86fed74cd2145b396f9517503526ebef86873955fccdf7c8a764574fff",
+    "publication": "verrouillée",
+    "empreinte_identique": true,
+    "depot_utc": "2026-12-14T08:44:15Z",
+    "heure_de_depot": "avant midi la veille",
+    "publication_conforme": true,
+    "depot_apres_la_prevision_min": 0.1,
+    "depot_dans_les_10_minutes": true,
+    "ancrage": "complet",
+    "blocs_bitcoin": [
+      980110
+    ],
+    "ancrage_conforme": true,
+    "fichier": "previsions/2026-12-15.json"
+  },
+  {
+    "jour": "2026-12-16",
+    "empreinte_sha256": "a7cb065733140c24d4b0c5fe29bdf75fb395fdcec48705724638d24ad9a7d2bf",
+    "publication": "verrouillée",
+    "empreinte_identique": true,
+    "depot_utc": "2026-12-15T07:49:31Z",
+    "heure_de_depot": "avant midi la veille",
+    "publication_conforme": true,
+    "depot_apres_la_prevision_min": 0.1,
+    "depot_dans_les_10_minutes": true,
+    "ancrage": "complet",
+    "blocs_bitcoin": [
+      980252
+    ],
+    "ancrage_conforme": true,
+    "fichier": "previsions/2026-12-16.json"
+  }
+]

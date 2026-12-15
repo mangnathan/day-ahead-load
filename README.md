@@ -2,16 +2,18 @@
 
 [![CI](https://github.com/mangnathan/day-ahead-load/actions/workflows/ci.yml/badge.svg)](https://github.com/mangnathan/day-ahead-load/actions/workflows/ci.yml) [![Prévision quotidienne](https://github.com/mangnathan/day-ahead-load/actions/workflows/prevision-quotidienne.yml/badge.svg)](https://github.com/mangnathan/day-ahead-load/actions/workflows/prevision-quotidienne.yml) [![Licence MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE) [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](pyproject.toml)
 
-**Prévoir la consommation électrique française du lendemain, demi-heure par demi-heure, avec les seules données disponibles au moment où un fournisseur doit acheter.**
+**Consommation électrique française du lendemain, prévue à midi la veille : 3,14 % d'erreur moyenne sur un an de test.**
 
 **[Voir la prévision de demain, en ligne](https://mangnathan.github.io/day-ahead-load/)** : la courbe de la journée avec sa fourchette, l'historique des prévisions avec la preuve de leur heure, et ce que le test a montré de leur fiabilité. Page mise à jour à chaque prévision.
 
-État : v1.0 terminée, v1.1 en cours. L'année de test, tenue fermée depuis le début du projet, a été ouverte une seule fois le 01/12/2026. Verdict : la prévision tient son objectif, de justesse ; sa fourchette d'incertitude est précise mais trop étroite en hiver et en été ; la règle d'achat a coûté plus cher que d'acheter simplement la prévision, et elle est abandonnée. Chaque jour, une chaîne automatique publie la prévision du lendemain avec la preuve de son heure. Depuis la v1.1, elle démarre seule, malgré les retards de GitHub ; ce démarrage est en observation.
+État : v1.1 terminée. L'année de test, tenue fermée depuis le début du projet, a été ouverte une seule fois le 01/12/2026. Verdict : la prévision tient son objectif, de justesse ; sa fourchette d'incertitude est précise mais trop étroite en hiver et en été ; la règle d'achat a coûté plus cher que d'acheter simplement la prévision, et elle est abandonnée. Chaque jour, une chaîne automatique publie la prévision du lendemain avec la preuve de son heure. Depuis la v1.1, elle démarre seule malgré les retards de GitHub, et la preuve de l'heure ne disparaît plus au bout de 90 jours : les 7 jours de la semaine d'observation ont été publiés à l'heure, sans intervention, avec leurs deux preuves.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/mape-test-sombre.svg">
   <img alt="Sur une année jamais vue, à midi, day-ahead-load fait 2,04 fois moins d'erreur que de répéter la semaine précédente. Erreur moyenne sur l'année de test : parmi les prévisions disponibles à midi, day-ahead-load 3,14 %, répéter la semaine précédente 6,42 %, répéter l'an dernier 6,29 % ; parmi celles de RTE, publiées après midi, 2,62 % brute, 1,87 % et 1,65 % corrigées" src="docs/images/mape-test-clair.svg">
 </picture>
+
+**Sommaire** : [Le problème](#le-problème) · [Résultats](#résultats) · [Utiliser les prévisions](#utiliser-les-prévisions) · [Comment ça marche](#comment-ça-marche) · [Méthode](#méthode) · [Limites](#limites) · [Versions](#versions) · [Technique](#technique) · [Lancer le projet](#lancer-le-projet) · [Structure du dépôt](#structure-du-dépôt) · [Données](#données) · [Signaler un problème](#signaler-un-problème) · [English summary](#english-summary) · [Auteur et licence](#auteur-et-licence)
 
 ## Le problème
 
@@ -78,9 +80,18 @@ Ces chiffres étaient optimistes, comme prévu : treize modèles ont été compa
 
 ### La chaîne quotidienne
 
-Observée du 25 au 30/11/2026 : chacun des 6 jours a reçu sa prévision, sans absence ni erreur, en 31 secondes à 2 minutes 20 de calcul. Les départs programmés sur GitHub sont partis chaque jour avec 8 à 13 heures de retard : toutes les prévisions ont donc été lancées à la main, et 3 sur 6 sont arrivées après midi. Le 02/12/2026, un départ est même parti avec 21 h 38 de retard. La v1.1 répond à ces retards par un départ par heure ; son observation est en cours.
+Observée du 25 au 30/11/2026 : chacun des 6 jours a reçu sa prévision, sans absence ni erreur, en 31 secondes à 2 minutes 20 de calcul. Les départs programmés sur GitHub sont partis chaque jour avec 8 à 13 heures de retard : toutes les prévisions ont donc été lancées à la main, et 3 sur 6 sont arrivées après midi. Le 02/12/2026, un départ est même parti avec 21 h 38 de retard. La v1.1 répond à ces retards par un départ par heure.
 
-Le détail est dans les rapports de la [v0.1](docs/pdf/day-ahead-load_v0.1_Rapport-prevision-ponctuelle.pdf), de la [v0.2](docs/pdf/day-ahead-load_v0.2_Rapport-incertitude.pdf), de la [v0.3](docs/pdf/day-ahead-load_v0.3_Rapport-decision.pdf), de la [v0.4](docs/pdf/day-ahead-load_v0.4_Rapport-chaine-quotidienne.pdf) et de la [v1.0](docs/pdf/day-ahead-load_v1.0_Rapport-test.pdf) (PDF).
+Observée sur les jours livrés du 05 au 11/12/2026, la v1.1 a atteint ses deux critères, fixés avant le code :
+
+| Critère | Résultat |
+|---|---|
+| Démarrage automatique : 7 jours sur 7 calculés avant midi, sans lancement manuel | **Atteint** : 7 sur 7, de 2 h 07 à 2 h 28 avant midi, sans météo de secours, malgré des départs arrivés avec 7,5 à 13,5 heures de retard |
+| Preuve durable : publication verrouillée identique au fichier, ancrage complet en moins de 48 heures, vérification sans jeton depuis une copie neuve | **Atteint** : ancrage complet en 1,6 à 7,8 heures ; 13 jours vérifiés du 04 au 16/12, aucun non conforme |
+
+La chaîne reste en service, sans vérification quotidienne : ses prévisions forment l'évaluation en conditions réelles, faite mois par mois à la publication de la consommation consolidée.
+
+Le détail est dans les rapports de la [v0.1](docs/pdf/day-ahead-load_v0.1_Rapport-prevision-ponctuelle.pdf), de la [v0.2](docs/pdf/day-ahead-load_v0.2_Rapport-incertitude.pdf), de la [v0.3](docs/pdf/day-ahead-load_v0.3_Rapport-decision.pdf), de la [v0.4](docs/pdf/day-ahead-load_v0.4_Rapport-chaine-quotidienne.pdf), de la [v1.0](docs/pdf/day-ahead-load_v1.0_Rapport-test.pdf) et de la [v1.1](docs/pdf/day-ahead-load_v1.1_Rapport-chaine.pdf) (PDF).
 
 ## Utiliser les prévisions
 
@@ -150,8 +161,9 @@ Les fichiers contiennent aussi un volume d'achat, gardé pour la trace : la règ
 - La fourchette n'est pas fiable en hiver ni en été. La prédiction écrite avant le test annonçait une fourchette trop étroite en hiver, ce qui s'est confirmé, mais trop large en été, ce qui a été démenti. La corriger serait un nouveau projet, à juger sur des données qui n'ont pas servi ici.
 - La règle d'achat est invalidée : un prix de référence fixe ne suffit pas pour décider. Il faudrait au moins le prix du marché de la veille, sous une licence qui permette de le réutiliser.
 - Le modèle de la chaîne quotidienne reste celui figé à la fin de la validation, avec sa fourchette : aucun réglage n'a suivi l'ouverture du test.
-- Le démarrage automatique dépend des départs programmés de GitHub, qui n'ont aucune heure garantie et peuvent être abandonnés. S'il n'y a pas de prévision à 11 h, heure de Paris, la chaîne est lancée à la main.
-- Les jours livrés avant la mise en service de la preuve durable n'ont que la capture de leur fiche d'exécution dans la Wayback Machine de l'Internet Archive. La vérification complète d'un ancrage OpenTimestamps demande un nœud Bitcoin.
+- Le démarrage automatique dépend des départs programmés de GitHub, qui n'ont aucune heure garantie et peuvent être abandonnés. Si aucun départ n'arrive, aucune alerte ne part : le jour manquant ne se voit qu'après coup, sur la page en ligne. Contournement : lancer la prévision quotidienne à la main depuis l'onglet Actions.
+- GitHub coupe les départs programmés d'un dépôt public après 60 jours sans activité, sans définir l'activité. Contournement : vérifier dans l'onglet Actions, environ 50 jours après la dernière modification, que les départs tournent toujours.
+- Les 8 jours livrés du 26/11 au 03/12/2026, avant la mise en service de la preuve durable, n'ont que la fiche de leur exécution, à capturer dans la Wayback Machine de l'Internet Archive avant sa suppression par GitHub ([suivi des captures](docs/v1.1-chaine/captures-wayback.md)). La vérification complète d'un ancrage OpenTimestamps demande un nœud Bitcoin.
 - La consommation consolidée est publiée sur la plateforme ODRÉ plus tard que prévu. En décembre 2026, le niveau des 52 semaines s'arrête donc un mois plus tôt que celui avec lequel le modèle a été validé, et chaque prévision concernée le signale.
 
 ## Versions
@@ -164,7 +176,7 @@ Les fichiers contiennent aussi un volume d'achat, gardé pour la trace : la règ
 | v0.3 | Décision d'achat et coût des écarts, avec les prix des écarts d'ENTSO-E | [Rapport (PDF)](docs/pdf/day-ahead-load_v0.3_Rapport-decision.pdf) |
 | v0.4 | Chaîne quotidienne : prévision publiée chaque jour avant midi, avec sa preuve | [Rapport (PDF)](docs/pdf/day-ahead-load_v0.4_Rapport-chaine-quotidienne.pdf) |
 | v1.0 | Ouverture unique du test et verdict sur les quatre critères | [Rapport (PDF)](docs/pdf/day-ahead-load_v1.0_Rapport-test.pdf) |
-| v1.1 | Chaîne : preuve durable de l'heure et démarrage automatique, sans dépense | en cours |
+| v1.1 | Chaîne : preuve durable de l'heure et démarrage automatique, sans dépense | [Rapport (PDF)](docs/pdf/day-ahead-load_v1.1_Rapport-chaine.pdf) |
 
 Chaque version a sa note de décision dans [docs/adr](docs/adr), appelée ADR (de l'anglais *Architecture Decision Record*). Le détail des changements est dans le [CHANGELOG](CHANGELOG.md).
 
@@ -237,7 +249,7 @@ uv run python scripts/evaluation/open_test.py --periode validation
 # v1.1 : vérification des preuves de chaque jour livré, sans jeton
 # (une requête à l'API publique de GitHub par centaine de publications)
 git fetch origin donnees/previsions
-uv run python scripts/pipeline/verify_proofs.py --depuis 2026-12-03
+uv run python scripts/pipeline/verify_proofs.py --depuis 2026-12-04
 
 # v1.1 : bilan de la semaine d'observation (une quinzaine de requêtes sans jeton)
 uv run python scripts/pipeline/observation_v1_1.py --depuis 2026-12-05 --jusqu-au 2026-12-11 --hors-semaine 2026-12-04
@@ -251,6 +263,7 @@ cd ../v0.2-incertitude && tectonic -X compile v0.2-rapport-incertitude.tex
 cd ../v0.3-decision && tectonic -X compile v0.3-rapport-decision.tex
 cd ../v0.4-chaine && tectonic -X compile v0.4-rapport-chaine.tex
 cd ../v1.0-test && tectonic -X compile v1.0-rapport-test.tex
+cd ../v1.1-chaine && tectonic -X compile v1.1-rapport-chaine.tex
 ```
 
 En dehors des téléchargements, chaque script ne lit que le cache local. Les comparaisons relancées redonnent des fichiers de résultats identiques.
@@ -278,6 +291,7 @@ docs/v0.2-incertitude/           rapport LaTeX et chiffres de la v0.2
 docs/v0.3-decision/              rapport LaTeX et chiffres de la v0.3
 docs/v0.4-chaine/                rapport LaTeX, bilan de l'observation et README de la branche de données
 docs/v1.0-test/                  rapport LaTeX et résultats de l'ouverture du test, tels quels
+docs/v1.1-chaine/                rapport LaTeX, bilan de l'observation, vérification des preuves, suivi des captures
 docs/pdf/                        rapports compilés
 .github/workflows/               CI, prévision quotidienne, niveau mensuel, mesure de la disponibilité ECMWF
 ```
@@ -316,7 +330,7 @@ One caveat applies to all results: for about 8 of the 12 test months, the weathe
 
 **Method.** Every choice follows a rule written and committed before the computation that settles it. A more complex model is kept only if its gain is clearly larger than chance. The test year was locked in the code until its single opening, and nothing was tuned afterwards.
 
-**Status and limits.** Version 1.0 is complete. Version 1.1 adds the durable proof and an automatic start, now under observation: GitHub's scheduled runs started 8 to more than 21 hours late, so the pipeline is scheduled every hour, and each run waits for the day's weather or stops if it is too early. The verdict rests on a single test year, the uncertainty range is unreliable in winter and summer, and the portfolio is national consumption scaled down.
+**Status and limits.** Version 1.1 is complete. It adds the durable proof and an automatic start: GitHub's scheduled runs started 8 to more than 21 hours late, so the pipeline is scheduled every hour, and each run waits for the day's weather or stops if it is too early. Over the observation week (forecasts for 5 to 11 December 2026), all 7 forecasts were computed on time without any manual start, and every file's proofs were complete and checked from a fresh copy without a token. The pipeline keeps running without daily checks; its forecasts feed the real-conditions evaluation, month by month. The verdict rests on a single test year, the uncertainty range is unreliable in winter and summer, and the portfolio is national consumption scaled down.
 
 **Run it.** With Python 3.12 and [uv](https://docs.astral.sh/uv/): `uv sync`, then `uv run pytest`. The forecasts can be read as shown in [Utiliser les prévisions](#utiliser-les-prévisions). Reports, decision records and the decision log are in French.
 

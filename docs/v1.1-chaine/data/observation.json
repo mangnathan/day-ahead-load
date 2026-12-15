@@ -1,0 +1,296 @@
+{
+ "periode": {
+  "premier_jour_livre": "2026-12-05",
+  "dernier_jour_livre": "2026-12-11"
+ },
+ "lu_le_utc": "2026-12-15T14:02:40Z",
+ "source": "historique Git de la branche donnees/previsions et API publique de GitHub",
+ "jours": [
+  {
+   "jour_livre": "2026-12-05",
+   "fichier": "previsions/2026-12-05.json",
+   "execution": "47283697857",
+   "depart": "programmé",
+   "statut": "à l'heure",
+   "calcul_de_secours": false,
+   "attente_de_la_meteo_min": 110,
+   "programmation": "37 6 * * *",
+   "retard_du_depart_h": 0.13,
+   "demarrage_automatique_reussi": true,
+   "preuves": {
+    "jour": "2026-12-05",
+    "empreinte_sha256": "e38fd92813f7c6a0bf1fd84b7dd70159176337be3aaf5fc5afdbc6261ccf8d62",
+    "publication": "verrouillée",
+    "empreinte_identique": true,
+    "depot_utc": "2026-12-04T08:36:01Z",
+    "heure_de_depot": "avant midi la veille",
+    "publication_conforme": true,
+    "depot_apres_la_prevision_min": 0.1,
+    "depot_dans_les_10_minutes": true,
+    "ancrage": "complet",
+    "blocs_bitcoin": [
+     978741
+    ],
+    "ancrage_conforme": true
+   },
+   "ancrage_complet_apres_h": 7.8,
+   "preuve_reussie": true,
+   "preuve_en_echec": false
+  },
+  {
+   "jour_livre": "2026-12-06",
+   "fichier": "previsions/2026-12-06.json",
+   "execution": "47498635059",
+   "depart": "programmé",
+   "statut": "à l'heure",
+   "calcul_de_secours": false,
+   "attente_de_la_meteo_min": 10,
+   "programmation": "37 0 * * *",
+   "retard_du_depart_h": 7.73,
+   "demarrage_automatique_reussi": true,
+   "preuves": {
+    "jour": "2026-12-06",
+    "empreinte_sha256": "811db1ba50f5cb91b6c473ae4284e704e6762a1c5a1da38fa5b854f815f5d190",
+    "publication": "verrouillée",
+    "empreinte_identique": true,
+    "depot_utc": "2026-12-05T08:31:36Z",
+    "heure_de_depot": "avant midi la veille",
+    "publication_conforme": true,
+    "depot_apres_la_prevision_min": 0.1,
+    "depot_dans_les_10_minutes": true,
+    "ancrage": "complet",
+    "blocs_bitcoin": [
+     978862
+    ],
+    "ancrage_conforme": true
+   },
+   "ancrage_complet_apres_h": 2.5,
+   "preuve_reussie": true,
+   "preuve_en_echec": false
+  },
+  {
+   "jour_livre": "2026-12-07",
+   "fichier": "previsions/2026-12-07.json",
+   "execution": "47625950187",
+   "depart": "programmé",
+   "statut": "à l'heure",
+   "calcul_de_secours": false,
+   "attente_de_la_meteo_min": 30,
+   "programmation": "37 0 * * *",
+   "retard_du_depart_h": 7.45,
+   "demarrage_automatique_reussi": true,
+   "preuves": {
+    "jour": "2026-12-07",
+    "empreinte_sha256": "83130b9911099cba85fda1f689285ba7d43a9b3a4f8d6eb5ef806fea13d05b82",
+    "publication": "verrouillée",
+    "empreinte_identique": true,
+    "depot_utc": "2026-12-06T08:34:43Z",
+    "heure_de_depot": "avant midi la veille",
+    "publication_conforme": true,
+    "depot_apres_la_prevision_min": 0.1,
+    "depot_dans_les_10_minutes": true,
+    "ancrage": "complet",
+    "blocs_bitcoin": [
+     978994
+    ],
+    "ancrage_conforme": true
+   },
+   "ancrage_complet_apres_h": 2.2,
+   "preuve_reussie": true,
+   "preuve_en_echec": false
+  },
+  {
+   "jour_livre": "2026-12-08",
+   "fichier": "previsions/2026-12-08.json",
+   "execution": "47784266791",
+   "depart": "programmé",
+   "statut": "à l'heure",
+   "calcul_de_secours": false,
+   "attente_de_la_meteo_min": 0,
+   "programmation": "37 0 * * *",
+   "retard_du_depart_h": 8.24,
+   "demarrage_automatique_reussi": true,
+   "preuves": {
+    "jour": "2026-12-08",
+    "empreinte_sha256": "918fdbd9cfe561f74197a47a1b4db43e5990be624d5e75b46f3e4043bcb4c327",
+    "publication": "verrouillée",
+    "empreinte_identique": true,
+    "depot_utc": "2026-12-07T08:52:57Z",
+    "heure_de_depot": "avant midi la veille",
+    "publication_conforme": true,
+    "depot_apres_la_prevision_min": 0.1,
+    "depot_dans_les_10_minutes": true,
+    "ancrage": "complet",
+    "blocs_bitcoin": [
+     979143
+    ],
+    "ancrage_conforme": true
+   },
+   "ancrage_complet_apres_h": 1.6,
+   "preuve_reussie": true,
+   "preuve_en_echec": false
+  },
+  {
+   "jour_livre": "2026-12-09",
+   "fichier": "previsions/2026-12-09.json",
+   "execution": "48003019956",
+   "depart": "programmé",
+   "statut": "à l'heure",
+   "calcul_de_secours": false,
+   "attente_de_la_meteo_min": 120,
+   "programmation": "37 19 * * *",
+   "retard_du_depart_h": 10.92,
+   "demarrage_automatique_reussi": true,
+   "preuves": {
+    "jour": "2026-12-09",
+    "empreinte_sha256": "d8a9f279d14bd9f0075d2b44673809971ffdf92d24d5f53d7fc169cc9de8af65",
+    "publication": "verrouillée",
+    "empreinte_identique": true,
+    "depot_utc": "2026-12-08T08:32:45Z",
+    "heure_de_depot": "avant midi la veille",
+    "publication_conforme": true,
+    "depot_apres_la_prevision_min": 0.1,
+    "depot_dans_les_10_minutes": true,
+    "ancrage": "complet",
+    "blocs_bitcoin": [
+     979260
+    ],
+    "ancrage_conforme": true
+   },
+   "ancrage_complet_apres_h": 2.7,
+   "preuve_reussie": true,
+   "preuve_en_echec": false
+  },
+  {
+   "jour_livre": "2026-12-10",
+   "fichier": "previsions/2026-12-10.json",
+   "execution": "48249180552",
+   "depart": "programmé",
+   "statut": "à l'heure",
+   "calcul_de_secours": false,
+   "attente_de_la_meteo_min": 90,
+   "programmation": "37 22 * * *",
+   "retard_du_depart_h": 8.49,
+   "demarrage_automatique_reussi": true,
+   "preuves": {
+    "jour": "2026-12-10",
+    "empreinte_sha256": "27c765666ef71b8c9bd6c44466cbb21c9b8b3f8d549e36eff92a01d5f9419710",
+    "publication": "verrouillée",
+    "empreinte_identique": true,
+    "depot_utc": "2026-12-09T08:37:55Z",
+    "heure_de_depot": "avant midi la veille",
+    "publication_conforme": true,
+    "depot_apres_la_prevision_min": 0.1,
+    "depot_dans_les_10_minutes": true,
+    "ancrage": "complet",
+    "blocs_bitcoin": [
+     979401
+    ],
+    "ancrage_conforme": true
+   },
+   "ancrage_complet_apres_h": 3.3,
+   "preuve_reussie": true,
+   "preuve_en_echec": false
+  },
+  {
+   "jour_livre": "2026-12-11",
+   "fichier": "previsions/2026-12-11.json",
+   "execution": "48492799334",
+   "depart": "programmé",
+   "statut": "à l'heure",
+   "calcul_de_secours": false,
+   "attente_de_la_meteo_min": 90,
+   "programmation": "37 17 * * *",
+   "retard_du_depart_h": 13.49,
+   "demarrage_automatique_reussi": true,
+   "preuves": {
+    "jour": "2026-12-11",
+    "empreinte_sha256": "5e36f79b59eecf702fc0692f2de39672c17a3c5e75b019782fa6930153e6f610",
+    "publication": "verrouillée",
+    "empreinte_identique": true,
+    "depot_utc": "2026-12-10T08:37:43Z",
+    "heure_de_depot": "avant midi la veille",
+    "publication_conforme": true,
+    "depot_apres_la_prevision_min": 0.1,
+    "depot_dans_les_10_minutes": true,
+    "ancrage": "complet",
+    "blocs_bitcoin": [
+     979527
+    ],
+    "ancrage_conforme": true
+   },
+   "ancrage_complet_apres_h": 2.2,
+   "preuve_reussie": true,
+   "preuve_en_echec": false
+  }
+ ],
+ "jours_sans_fichier": [],
+ "jours_hors_semaine_d_observation": [
+  {
+   "jour_livre": "2026-12-04",
+   "fichier": "previsions/2026-12-04.json",
+   "execution": "47080855990",
+   "depart": "manuel",
+   "statut": "à l'heure",
+   "calcul_de_secours": false,
+   "attente_de_la_meteo_min": 0,
+   "demarrage_automatique_reussi": false,
+   "preuves": {
+    "jour": "2026-12-04",
+    "empreinte_sha256": "db0ee0bedd4b0f9fdf31eb0ae738c8693ee45a01d8b6f6d1771a35dc220cef80",
+    "publication": "verrouillée",
+    "empreinte_identique": true,
+    "depot_utc": "2026-12-03T09:56:16Z",
+    "heure_de_depot": "avant midi la veille",
+    "publication_conforme": true,
+    "depot_apres_la_prevision_min": 0.1,
+    "depot_dans_les_10_minutes": true,
+    "ancrage": "complet",
+    "blocs_bitcoin": [
+     978608
+    ],
+    "ancrage_conforme": true
+   },
+   "ancrage_complet_apres_h": 2.9,
+   "preuve_reussie": true,
+   "preuve_en_echec": false
+  }
+ ],
+ "departs_programmes_arrives_par_jour": {
+  "2026-12-03": {
+   "success": 14
+  },
+  "2026-12-04": {
+   "cancelled": 2,
+   "success": 20
+  },
+  "2026-12-05": {
+   "success": 25
+  },
+  "2026-12-06": {
+   "success": 24
+  },
+  "2026-12-07": {
+   "success": 16
+  },
+  "2026-12-08": {
+   "cancelled": 3,
+   "success": 24
+  },
+  "2026-12-09": {
+   "success": 20
+  },
+  "2026-12-10": {
+   "cancelled": 1,
+   "success": 21
+  },
+  "2026-12-11": {
+   "cancelled": 3,
+   "success": 21
+  }
+ },
+ "verdicts": {
+  "demarrage_automatique": "réussite (7 jours sur 7)",
+  "preuve_durable": "réussite"
+ }
+}

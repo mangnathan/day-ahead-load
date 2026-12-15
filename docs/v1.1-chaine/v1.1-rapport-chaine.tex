@@ -1,0 +1,139 @@
+\documentclass[11pt,a4paper]{article}
+
+\newcommand{\rapporttitre}{Chaîne autonome}
+\newcommand{\rapportversion}{v1.1}
+\input{../latex/preambule}
+\usepackage{needspace}
+\usepackage{etoolbox}
+% Laisse un peu plus d'espace entre les mots plutôt que de déborder.
+\setlength{\emergencystretch}{3em}
+% Un titre de section ne reste jamais seul en bas de page.
+\pretocmd{\section}{\needspace{10\baselineskip}}{}{}
+
+\begin{document}
+
+\pagedegarde{Une prévision chaque jour avant midi, sans intervention, avec une preuve de son heure qui dure}{15 décembre 2026}{Version 1.1}
+
+\setcounter{tocdepth}{1}
+\tableofcontents
+\newpage
+
+\section*{Synthèse}
+\addcontentsline{toc}{section}{Synthèse}
+
+Un fournisseur d'électricité achète la veille, avant midi, l'énergie que ses clients consommeront le lendemain. Depuis la v0.4, une chaîne automatique publie chaque jour la prévision de consommation qu'il pourrait avoir à cette heure-là. Deux défauts restaient : il fallait la lancer à la main chaque matin, et la preuve de l'heure de chaque prévision disparaissait au bout de 90 jours, bien avant qu'on puisse comparer la prévision à la consommation réelle. La v1.1 corrige les deux. Ce rapport décrit comment, et ce qu'a donné la semaine d'observation, du 5 au 11 décembre 2026.
+
+\begin{itemize}
+  \item \textbf{La chaîne démarre seule.} Les 7 prévisions de la semaine ont été calculées sans intervention, avant midi la veille, avec plus de 2 heures de marge chaque jour, et sans jamais recourir à la météo de secours.
+  \item \textbf{La preuve de l'heure dure.} Chaque prévision est déposée sur GitHub dans une archive dont le contenu ne peut plus être modifié, pas même par l'auteur du projet, et sa signature est inscrite dans un registre public indépendant de GitHub. Les deux preuves ont été vérifiées pour chaque jour, depuis une copie neuve du projet, sans aucun accès privilégié.
+\end{itemize}
+
+Le modèle de prévision, sa fourchette et les résultats de la v1.0 ne changent pas : ce sont toujours ceux publiés le 1er décembre 2026.
+
+\aretenir{Les deux critères de réussite, écrits avant le code, sont atteints. La chaîne reste en service sans action quotidienne : ses prévisions servent désormais à l'évaluation en conditions réelles, mois par mois. Deux surveillances restent à la charge d'une personne : la capture des traces des 8 premiers jours, avant fin février 2027, et l'arrêt possible des départs automatiques par GitHub après 60 jours sans activité sur le projet.}
+
+\section{Les deux problèmes laissés par la v0.4}
+
+La chaîne quotidienne tourne sur GitHub Actions, le service de GitHub qui exécute des tâches automatiques. Chaque jour, elle prévoit la consommation électrique nationale du lendemain pour chacune des 48 demi-heures, avec la prévision météo du centre européen ECMWF lancée à minuit en temps universel (UTC), puis publie le résultat dans un espace séparé du dépôt, la branche \nolinkurl{donnees/previsions}.
+
+\textbf{Le démarrage.} Une tâche peut être programmée à heure fixe. Pendant l'observation de la v0.4, ces départs programmés sont arrivés avec 8 à 10 heures de retard, en fin d'après-midi. GitHub prévient dans sa documentation que ces départs n'ont aucune heure garantie. Une personne lançait donc la chaîne chaque matin avant 11~h.
+
+\textbf{La preuve.} Une prévision n'a de valeur que si l'on peut prouver qu'elle a été faite avant de connaître la consommation. La date d'un enregistrement dans l'historique du code (un commit) se règle à la main : elle ne prouve rien. La v0.4 s'appuyait donc sur la fiche que GitHub tient pour chaque exécution, avec des heures que le projet ne peut pas modifier. Or, depuis le 1er octobre 2026, GitHub supprime ces fiches 90 jours au plus après l'exécution. La consommation \textbf{consolidée}, c'est-à-dire validée par RTE après coup, qui sert à juger les prévisions, n'est publiée que plusieurs mois plus tard. La preuve aurait disparu avant d'avoir servi.
+
+\section{Des règles écrites avant le code}
+
+Les deux chantiers ont été décrits dans le journal des choix du projet avant toute ligne de code : l'entrée 32 pour la preuve, l'entrée 33 pour le démarrage, toutes deux datées du 1er décembre 2026. Chacune fixe ses critères, jugés sur une semaine d'observation.
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\linewidth}{lYY}
+\toprule
+\textbf{Chantier} & \textbf{Réussite} & \textbf{Échec} \\
+\midrule
+Démarrage & 7 jours sur 7 calculés avant midi, sans lancement manuel & 4 jours sur 7 ou moins ; entre les deux, « insuffisant » : nouveau réglage et nouvelle semaine \\
+Preuve & pour chaque jour, archive verrouillée au contenu identique au fichier publié, déposée moins de 10 minutes après le calcul ; registre indépendant complet en moins de 48 heures ; vérification réussie depuis une copie neuve, sans accès privilégié & un jour sans archive verrouillée, un contenu différent, ou un registre encore incomplet après 72 heures \\
+\bottomrule
+\end{tabularx}
+\caption{Critères des entrées 32 et 33 du journal des choix, écrits le 1er décembre 2026, avant le code.}
+\end{table}
+
+La règle du démarrage a été complétée le 2 décembre, avant le code, après un départ arrivé avec 21~h~38 de retard. La semaine d'observation a été fixée le 3 décembre, avant le résultat du premier jour concerné : elle porte sur les jours livrés du 5 au 11 décembre. Le 4 décembre en est exclu parce qu'aucun nouveau départ ne pouvait arriver à temps après la mise en service. Cet ajout a été poussé sur GitHub le 4 décembre, après la prévision du 5, qui avait réussi. Son antériorité ne repose donc que sur l'historique local, ce que le journal des choix dit en toutes lettres.
+
+\section{La preuve durable}
+
+Chaque fichier publié par la chaîne reçoit désormais deux preuves, ajoutées après la publication et qui ne la bloquent jamais.
+
+\begin{itemize}
+  \item \textbf{Une archive verrouillée sur GitHub.} Chaque jour, la chaîne crée une publication GitHub (une \emph{release}) qui contient le fichier publié, à l'octet près. Le dépôt est réglé pour que ces publications soient immuables : une fois créée, ses pièces jointes ne peuvent plus être modifiées ni supprimées, et son étiquette ne peut être ni déplacée ni réutilisée, même si la publication est supprimée. GitHub enregistre l'heure du dépôt. C'est la preuve précise, à la seconde.
+  \item \textbf{Une inscription dans un registre public.} L'empreinte du fichier, une signature calculée sur son contenu qui change si un seul caractère change, est envoyée au service gratuit OpenTimestamps. Ce service l'inscrit, en quelques heures, dans un bloc de la chaîne Bitcoin, un registre public que personne ne peut réécrire. Elle prouve que le fichier existait avant ce bloc, avec une précision de quelques heures, et se vérifie sans GitHub, avec une copie du fichier et de sa preuve.
+\end{itemize}
+
+Seule l'empreinte quitte la chaîne, jamais le fichier. Une exécution fait au plus 10 appels au service OpenTimestamps. La clé qui permet d'écrire sur le dépôt n'est confiée qu'aux deux étapes qui publient : celle qui écrit le fichier sur la branche de données et celle qui crée l'archive.
+
+Un script du projet, \nolinkurl{scripts/pipeline/verify_proofs.py}, vérifie les deux preuves de chaque jour sans aucune clé : n'importe qui peut le lancer depuis une copie du projet. La dernière étape, contrôler le bloc Bitcoin lui-même, demande un logiciel Bitcoin installé chez le vérificateur ; elle est documentée mais pas faite par le script.
+
+\section{Le démarrage automatique}
+
+Les retards de GitHub ne sont pas prévisibles, mais les départs d'une même journée arrivent à peu près avec le même retard. La chaîne a donc reçu \textbf{un départ programmé par heure, toute la journée}. Celui qui arrive au bon moment calcule ; les autres s'arrêtent en moins d'une minute.
+
+Chaque départ compare l'heure à une \textbf{limite}, 30 minutes avant midi, heure de Paris, la veille du jour prévu :
+
+\begin{itemize}
+  \item si la prévision du jour existe déjà, il s'arrête ;
+  \item si la prévision météo du jour est disponible, il calcule ;
+  \item s'il reste plus de 4 heures avant la limite, il s'arrête sans rien écrire : un départ suivant prendra le relais ;
+  \item sinon, il attend la météo en la vérifiant toutes les 10 minutes ; à la limite, il calcule avec la \textbf{météo de secours}, la prévision météo antérieure la plus récente.
+\end{itemize}
+
+Un seul calcul tourne à la fois, et une prévision publiée n'est jamais réécrite. Le lancement manuel reste possible, mais un jour lancé à la main compte comme un échec du démarrage automatique.
+
+\section{La semaine d'observation}
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\linewidth}{Yrrrrrr}
+\toprule
+\textbf{Jour} & \textbf{Départ} & \textbf{Retard} & \textbf{Attente météo} & \textbf{Fin du calcul} & \textbf{Marge} & \textbf{Registre} \\
+\midrule
+05/12 & 07~h~44 & 0,1~h* & 110~min & 09~h~36 & 2~h~24 & 7,8~h \\
+06/12 & 09~h~21 & 7,7~h & 10~min & 09~h~31 & 2~h~28 & 2,5~h \\
+07/12 & 09~h~04 & 7,5~h & 30~min & 09~h~35 & 2~h~25 & 2,2~h \\
+08/12 & 09~h~52 & 8,2~h & 0~min & 09~h~53 & 2~h~07 & 1,6~h \\
+09/12 & 07~h~32 & 10,9~h & 120~min & 09~h~33 & 2~h~27 & 2,7~h \\
+10/12 & 08~h~06 & 8,5~h & 90~min & 09~h~38 & 2~h~22 & 3,3~h \\
+11/12 & 08~h~06 & 13,5~h & 90~min & 09~h~38 & 2~h~22 & 2,2~h \\
+\bottomrule
+\end{tabularx}
+\caption{Jours livrés du 5 au 11 décembre 2026. Départ et fin du calcul : heure de Paris, la veille du jour prévu. Retard : sur l'heure programmée du départ qui a calculé. Marge : avant midi. Registre : délai entre le calcul et l'inscription complète dans la chaîne Bitcoin. * Retard connu à 24 heures près : 0,1 ou 24,1~h. Chiffres lus le 15 décembre 2026 dans l'historique du projet et sur GitHub par \nolinkurl{scripts/pipeline/observation_v1_1.py} ; fichier \nolinkurl{docs/v1.1-chaine/data/observation.json}.}
+\end{table}
+
+\textbf{Démarrage : réussite, 7 jours sur 7.} Chaque prévision a été calculée par un départ programmé, entre 2~h~07 et 2~h~28 avant midi, sans lancement manuel et sans météo de secours. Les départs qui ont calculé avaient de 7,5 à 13,5 heures de retard sur leur heure programmée : la règle a absorbé ces retards en laissant le relais au départ suivant. Sur les 24 départs programmés chaque jour, GitHub en a lancé de 14 à 25 par jour du 3 au 11 décembre ; un jour à plus de 24 reçoit des départs en retard de la veille. GitHub a annulé 9 départs sur la période parce qu'un autre tournait déjà, comme prévu.
+
+\textbf{Preuve : réussite.} Chaque jour, l'archive verrouillée existe, son contenu est identique au fichier publié, et elle a été déposée quelques secondes après la fin du calcul. L'inscription dans la chaîne Bitcoin a été complète en 1,6 à 7,8 heures, loin de la limite de 48 heures. Le 15 décembre, le script de vérification a été lancé depuis une copie neuve du projet public, sans aucune clé : les 13 jours livrés du 4 au 16 décembre sont tous conformes (fichier \nolinkurl{docs/v1.1-chaine/data/verification-copie-neuve.json}).
+
+Le 4 décembre, hors semaine d'observation et lancé à la main, a lui aussi ses deux preuves, complètes en 2,9 heures.
+
+\section{Ce qui n'a pas changé}
+
+La v1.1 ne touche ni au modèle de prévision, ni à sa fourchette d'incertitude, ni à la règle d'achat abandonnée en v1.0. Aucune nouvelle comparaison n'a été faite sur la période de mise au point : le compteur reste à 13. Les résultats de l'année de test publiés en v1.0 (erreur moyenne de 3,14~\%, 2,04 fois moins que de répéter la consommation de la semaine précédente) restent les seuls résultats de précision du projet.
+
+\section{Décision}
+
+\textbf{La chaîne reste en service, avec ses départs programmés, sans vérification quotidienne.} La page de démonstration reste à jour, et chaque prévision archivée depuis le 26 novembre 2026 entre dans le test prospectif prévu dès le cadrage du projet : l'évaluation en conditions réelles, faite mois par mois à la publication de la consommation consolidée. Les machines de GitHub Actions sont gratuites pour un projet public : ce choix ne coûte rien.
+
+\section{Limites et points ouverts}
+
+\begin{itemize}
+  \item \textbf{Un jour manqué ne serait pas signalé tout de suite.} L'alerte du projet s'ouvre quand une exécution échoue ou est arrêtée en cours de route. Si GitHub abandonnait tous les départs utiles d'une journée, aucune exécution ne tournerait et aucune alerte ne partirait. Le jour manquant ne se verrait qu'après coup, sur la page de démonstration.
+  \item \textbf{GitHub coupe les départs programmés d'un projet public après 60 jours sans activité}, sans définir l'activité. Le dernier changement du code date du 4 décembre 2026. Il faudra vérifier, environ 50 jours après la dernière modification, que les départs tournent toujours.
+  \item \textbf{Les 8 premiers jours n'ont pas de preuve durable}, du 26 novembre au 3 décembre 2026 : ils ont été calculés avant la mise en service. Leur seule trace est la fiche d'exécution de GitHub, qui doit être capturée à la main dans la Wayback Machine, l'archive publique du web de l'Internet Archive, avant sa suppression, entre le 23 février et le 2 mars 2027. Une capture est faite, sept restent ; le suivi est dans \nolinkurl{docs/v1.1-chaine/captures-wayback.md}.
+  \item \textbf{La preuve précise reste fournie par GitHub.} Si le projet était supprimé, il ne resterait que l'inscription dans la chaîne Bitcoin, précise à quelques heures, vérifiable par qui aurait gardé une copie du fichier et de sa preuve.
+  \item \textbf{Le retard d'un départ n'est connu qu'à 24 heures près}, comme le montre le 5 décembre. Les verdicts n'en dépendent pas.
+  \item \textbf{Les limites des versions précédentes demeurent} : la fourchette est trop étroite en hiver comme en été, la prévision dérive avec les saisons, et la séparation du calcul et de l'enregistrement, prévue par l'ADR 0007, n'a pas été traitée.
+\end{itemize}
+
+\section{Suite}
+
+La chaîne n'a plus besoin d'une action quotidienne. Le test prospectif sera évalué dès que la consommation consolidée des premiers mois sera publiée, avec la même formulation des verdicts qu'en v1.0. Les décisions de cette version sont reprises dans la note de décision ADR 0008, et les règles dans les entrées 32 et 33 du journal des choix.
+
+\end{document}

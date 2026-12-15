@@ -2,9 +2,15 @@
 
 Les évolutions notables du projet sont notées ici, selon le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque version correspond à une étape du projet et porte un tag Git (`v0.0`, `v0.1`, etc.).
 
-## [Non publié]
+## [v1.1] — 2026-12-15
+
+Chaîne autonome (ADR 0008). Les deux critères fixés avant le code sont atteints sur la semaine d'observation, jours livrés du 05 au 11/12/2026 : 7 prévisions sur 7 calculées par un départ programmé, de 2 h 07 à 2 h 28 avant midi, sans lancement manuel ni météo de secours ; pour chaque jour, une publication verrouillée identique au fichier et un ancrage OpenTimestamps complet en 1,6 à 7,8 heures. Les départs programmés continuent après la v1.1, sans vérification quotidienne. Le modèle, la fourchette et les résultats de la v1.0 ne changent pas.
 
 ### Ajouté
+- Résultats de la semaine d'observation (`docs/v1.1-chaine/data/observation.json`) et vérification des preuves depuis une copie neuve du dépôt public, sans jeton, dernier critère de l'entrée 32 (`docs/v1.1-chaine/data/verification-copie-neuve.json`) : 13 jours livrés vérifiés, du 04 au 16/12/2026, aucun non conforme.
+- ADR 0008 et rapport de la v1.1 : règles, semaine d'observation, verdicts, décision de garder les départs programmés, limites et points ouverts.
+- Suivi des captures dans la Wayback Machine des fiches d'exécution des 8 jours livrés sans preuve durable, du 26/11 au 03/12/2026 (`docs/v1.1-chaine/captures-wayback.md`), demandé par la règle 7 de l'entrée 32. Le jour livré du 03/12, calculé avant la fusion de la v1.1, en fait partie.
+
 - Preuve durable de l'heure de chaque fichier publié par la chaîne (journal des choix, entrée 32), parce que GitHub efface les fiches d'exécution après 90 jours : une publication GitHub verrouillée par jour livré, qui contient le fichier, et un ancrage OpenTimestamps de son empreinte dans `preuves/` sur la branche de données, complété par les exécutions suivantes. La preuve tourne après la publication et ne la bloque jamais ; au plus 10 appels aux calendriers par exécution. Script de vérification sans jeton (`scripts/pipeline/verify_proofs.py`) et tests sur un calendrier factice.
 
 - Démarrage automatique de la chaîne (journal des choix, entrée 33 et son complément du 02/12/2026), parce que GitHub a retardé ses départs programmés de 8 à 21 h 38 : un départ programmé par heure, toute la journée. Chaque départ s'arrête si le jour est déjà traité ou s'il reste plus de 4 heures avant la limite, attend sinon la météo du jour en la vérifiant toutes les 10 minutes, et n'applique le calcul de secours qu'à la limite, 30 minutes avant midi, heure de Paris. Chaque prévision enregistre si son départ était programmé ou manuel, l'heure prévue du départ et la durée de l'attente.
@@ -13,6 +19,7 @@ Les évolutions notables du projet sont notées ici, selon le format [Keep a Cha
 ### Modifié
 - Chaîne quotidienne : la distinction entre premier et second départ disparaît. Le 02/12/2026, un second départ arrivé à 6 h 53 UTC avait calculé la prévision du 03/12 avec la météo de secours, faute d'attendre la météo du jour.
 - README relu selon les guides de rédaction de GitHub et de Make a README : chaque terme expliqué à sa première apparition (erreur moyenne, fourchette à 80 %, valeur centrale, ECMWF, UTC, CI, notes de décision), nouvelles sections « Utiliser les prévisions », avec un exemple vérifié sur un fichier publié, et « Signaler un problème », chiffres de la validation repliés, retards de GitHub corrigés (8 à 13 heures, le départ du 30/11/2026 compris), résumé anglais réorganisé en sections courtes. Schéma du README sans le volume d'achat, abandonné après le test. Aucun chiffre de résultat ne change.
+- README à la clôture de la v1.1 : état, verdicts de la semaine d'observation, fin de la vérification quotidienne, limites nouvelles (jour manqué sans alerte, départs coupés après 60 jours sans activité, 8 jours à capturer) et lien vers le rapport. La commande de vérification des preuves part du 04/12/2026, premier jour livré qui en a.
 
 ## [v1.0] — 2026-12-01
 
