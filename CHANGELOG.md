@@ -2,6 +2,11 @@
 
 Les évolutions notables du projet sont notées ici, selon le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque version correspond à une étape du projet et porte un tag Git (`v0.0`, `v0.1`, etc.).
 
+## [Non publié]
+
+### Modifié
+- Page de démonstration plus lisible (journal des choix, entrée 35) : une phrase sous le titre dit ce que fait le projet, avec un lien vers le README ; l'historique montre les 7 jours les plus récents, les plus anciens restent sur la page, avec leur preuve, dans un bloc replié ; l'encadré sur la règle d'achat abandonnée devient une ligne de « À savoir ». La sécurité de la page ne change pas.
+
 ## [v1.1] — 2026-12-15
 
 Chaîne autonome (ADR 0008). Les deux critères fixés avant le code sont atteints sur la semaine d'observation, jours livrés du 05 au 11/12/2026 : 7 prévisions sur 7 calculées par un départ programmé, de 2 h 07 à 2 h 28 avant midi, sans lancement manuel ni météo de secours ; pour chaque jour, une publication verrouillée identique au fichier et un ancrage OpenTimestamps complet en 1,6 à 7,8 heures. Les départs programmés continuent après la v1.1, sans vérification quotidienne. Le modèle, la fourchette et les résultats de la v1.0 ne changent pas.
