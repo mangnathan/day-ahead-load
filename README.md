@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/mangnathan/day-ahead-load/actions/workflows/ci.yml/badge.svg)](https://github.com/mangnathan/day-ahead-load/actions/workflows/ci.yml) [![Prévision quotidienne](https://github.com/mangnathan/day-ahead-load/actions/workflows/prevision-quotidienne.yml/badge.svg)](https://github.com/mangnathan/day-ahead-load/actions/workflows/prevision-quotidienne.yml) [![Licence MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE) [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](pyproject.toml)
 
-**Prévoir la consommation électrique française du lendemain avec les seules données disponibles à midi la veille.**
+**Consommation électrique française du lendemain, prévue à midi la veille : 3,14 % d'erreur moyenne sur un an de test.**
 
 **[Voir la prévision de demain, en ligne](https://mangnathan.github.io/day-ahead-load/)** : la courbe de la journée avec sa fourchette, l'historique des prévisions avec la preuve de leur heure, et ce que le test a montré de leur fiabilité. Page mise à jour à chaque prévision.
 
