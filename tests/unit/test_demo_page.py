@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from datetime import date
 from typing import Any
 
 from day_ahead_load import demo_page
@@ -51,7 +52,46 @@ def test_the_page_shows_the_latest_forecast_and_its_history() -> None:
     html = demo_page.page([forecast("2026-11-30"), forecast("2026-12-01")], [], VALIDATION, [])
     assert "mardi 1er décembre 2026" in html
     assert "2,3 fois moins" in html
-    assert html.count("preuve GitHub") == 2
+    assert html.count("fiche d'exécution") == 2
+
+
+def test_a_day_with_a_proof_file_links_to_its_locked_release() -> None:
+    proofs = demo_page.proof_days(["2026-12-01.json.ots"])
+    html = demo_page.page(
+        [forecast("2026-11-30"), forecast("2026-12-01")], [], VALIDATION, [], proofs=proofs
+    )
+    release = f"{demo_page.REPOSITORY}/releases/tag/preuve-2026-12-01"
+    assert f'href="{release}"' in html
+    assert html.count("preuve durable") == 1
+    # Le jour sans fichier de preuve garde sa fiche d'exécution.
+    assert html.count("fiche d'exécution") == 1
+    assert "/releases/tag/preuve-2026-11-30" not in html
+
+
+def test_an_absence_with_a_proof_file_also_links_to_its_release() -> None:
+    absence = {"jour_livre": "2026-12-02", "cause": "niveau manquant", "execution": {}}
+    proofs = demo_page.proof_days(["2026-12-02.json.ots"])
+    html = demo_page.page([forecast("2026-12-01")], [absence], VALIDATION, [], proofs=proofs)
+    assert "/releases/tag/preuve-2026-12-02" in html
+
+
+def test_only_well_formed_proof_file_names_count_as_proof_days() -> None:
+    names = [
+        "2026-12-01.json.ots",
+        "2026-13-01.json.ots",
+        "2026-12-1.json.ots",
+        '"><script>.json.ots',
+        "2026-12-03.json",
+        "README.md",
+    ]
+    assert demo_page.proof_days(names) == frozenset({date(2026, 12, 1)})
+
+
+def test_the_page_says_the_chain_starts_alone_with_two_proofs() -> None:
+    html = demo_page.page([forecast()], [], VALIDATION, [])
+    assert "La chaîne démarre seule chaque jour." in html
+    assert "inscription dans la chaîne Bitcoin, par le service OpenTimestamps" in html
+    assert "lancées à la main" not in html
 
 
 def test_after_the_test_the_page_shows_no_purchase_volume_and_says_why() -> None:
@@ -78,7 +118,7 @@ def test_values_from_files_are_escaped_and_the_page_has_no_script() -> None:
 def test_a_non_numeric_run_id_is_never_turned_into_a_link() -> None:
     html = demo_page.page([forecast(run="javascript:alert(1)")], [], VALIDATION, [])
     assert "javascript:" not in html
-    assert "preuve GitHub" not in html
+    assert "fiche d'exécution" not in html
 
 
 def test_an_absence_is_shown_instead_of_a_forecast_when_it_is_the_latest() -> None:

@@ -59,11 +59,20 @@ def main() -> None:
     absences = read_all(args.donnees / "absences")
     # Le tableau mensuel en conditions réelles reste vide tant que l'évaluation prospective
     # n'a mesuré aucun mois complet (entrée 30).
-    files = demo_page.site(forecasts, absences, validation(), months=[], test=test_result())
+    # Entrée 34 : un jour qui a son fichier de preuve mène à sa publication verrouillée.
+    folder = args.donnees / "preuves"
+    names = [p.name for p in folder.iterdir()] if folder.is_dir() else []
+    proofs = demo_page.proof_days(names)
+    files = demo_page.site(
+        forecasts, absences, validation(), months=[], test=test_result(), proofs=proofs
+    )
     args.sortie.mkdir(parents=True, exist_ok=True)
     for name, text in files.items():
         (args.sortie / name).write_text(text, encoding="utf-8", newline="\n")
-    print(f"page écrite : {len(forecasts)} prévisions, {len(absences)} absences")
+    print(
+        f"page écrite : {len(forecasts)} prévisions, {len(absences)} absences,"
+        f" {len(proofs)} jours avec preuve durable"
+    )
 
 
 if __name__ == "__main__":
