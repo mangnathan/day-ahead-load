@@ -1,6 +1,6 @@
 # ADR 0008 : preuve durable et démarrage automatique de la v1.1
 
-- Statut : proposé le 15/12/2026, à accepter après relecture du rapport de la v1.1
+- Statut : accepté le 15/12/2026, après relecture du rapport de la v1.1
 - Date : 15 décembre 2026
 - Version : v1.1
 
