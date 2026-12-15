@@ -901,3 +901,26 @@ La règle fait commencer la semaine d'observation après la fusion sur la branch
 **La semaine d'observation porte donc sur les jours livrés du 05 au 11/12/2026.** Le 04/12 en est exclu pour cette seule raison, mesurée, et non pour son résultat : il reste publié dans le bilan, avec la mention « hors semaine d'observation ». Cet ajout est écrit avant toute prévision de la semaine. Le bilan est lancé le 14/12/2026, quand l'ancrage du 11/12 a eu ses 72 heures. Les critères et les verdicts ne changent pas.
 
 Cet ajout a été poussé sur GitHub le 04/12/2026, après la prévision du 05/12, qui a réussi. Son antériorité ne repose que sur l'historique local : la date d'un commit se règle à la main et ne la prouve pas.
+
+## 34. Liens de preuve de la page de démonstration (clôture de la v1.1) — 15/12/2026, avant le code
+
+Comparaisons sur la validation : 13, inchangé. Cette entrée ne touche ni au modèle, ni à la fourchette, ni aux fichiers publiés, ni aux preuves elles-mêmes.
+
+**Constat, relevé sur la page en ligne le 15/12/2026.** Deux éléments de la page de démonstration (entrée 30) contredisent la v1.1 :
+
+- chaque ligne de l'historique mène, par son lien « preuve GitHub », à la fiche de l'exécution, que GitHub efface 90 jours au plus après l'exécution. C'est la trace que l'entrée 32 a jugée insuffisante ; le premier lien cessera de fonctionner vers le 23/02/2027 ;
+- la phrase sous l'historique dit encore que les prévisions sont lancées à la main chaque matin, alors que l'entrée 33 a réussi.
+
+**Ce que sait la construction de la page.** Le job qui construit la page lit toute la branche de données, dossier `preuves/` compris, sans appel réseau et sans la liste des publications GitHub. Dans le workflow quotidien, l'ancrage OpenTimestamps tourne même si la création de la publication verrouillée a échoué : la présence du fichier de preuve ne garantit donc pas à elle seule que la publication existe. Mais un tel échec fait échouer l'exécution, ce qui ouvre le ticket d'alerte, et le script de vérification de l'entrée 32 le signale.
+
+**Options.** (1) Le fichier de preuve décide du lien ; (2) une date fixe, le 04/12/2026, décide du lien : un jour sans publication donnerait un lien mort que rien ne signale ; (3) la construction de la page lit la liste des publications sur l'API de GitHub : exact, mais un appel réseau à chacune des quelque 24 constructions par jour, et une panne possible de la page. L'option (1) est retenue.
+
+### Règle
+
+1. **Lien de chaque jour de l'historique**, prévision ou absence : si `preuves/AAAA-MM-JJ.json.ots` existe sur la branche de données, le lien, intitulé « preuve durable », mène à la publication verrouillée `preuve-AAAA-MM-JJ` (`/releases/tag/preuve-AAAA-MM-JJ` du dépôt). Sinon, il mène à la fiche de l'exécution, intitulé « fiche d'exécution », comme avant, et seulement pour un identifiant fait de chiffres.
+2. **Les jours livrés du 26/11 au 03/12/2026** n'ont pas de fichier de preuve : ils gardent le lien vers leur fiche d'exécution. Le remplacement de ce lien par la capture de la Wayback Machine, une fois faite (`docs/v1.1-chaine/captures-wayback.md`), sera une étape à part.
+3. **La phrase sous l'historique** devient : « La chaîne démarre seule chaque jour. Chaque prévision a deux preuves de son heure : une copie déposée sur GitHub qui ne peut plus être modifiée, et une inscription dans la chaîne Bitcoin, par le service OpenTimestamps. »
+4. **Sécurité inchangée** : la date du lien vient du nom d'un fichier de la branche de données ; elle n'est mise en lien que si elle a la forme d'une date valide. Toute valeur reste échappée, et la page ne contient toujours aucun script.
+5. **Tests**, sans réseau : lien vers la publication quand le fichier de preuve existe, vers la fiche sinon ; identifiant non numérique ou date mal formée jamais mis en lien ; nouvelle phrase présente, ancienne absente.
+
+**Limite.** Un jour dont le fichier de preuve existe mais dont la publication a échoué aurait un lien mort ; ce cas est signalé par le ticket d'alerte et par le script de vérification.
