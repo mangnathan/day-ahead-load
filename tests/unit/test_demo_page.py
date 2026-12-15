@@ -94,11 +94,48 @@ def test_the_page_says_the_chain_starts_alone_with_two_proofs() -> None:
     assert "lancées à la main" not in html
 
 
+def test_the_page_says_what_the_project_is_and_links_to_the_readme() -> None:
+    for html in (
+        demo_page.page([forecast()], [], VALIDATION, []),
+        demo_page.page(
+            [],
+            [{"jour_livre": "2026-12-02", "cause": "niveau manquant", "execution": {}}],
+            VALIDATION,
+            [],
+        ),
+    ):
+        assert "Un projet personnel prévoit ici la consommation électrique française" in html
+        assert f'<a href="{demo_page.REPOSITORY}#readme" rel="noopener noreferrer">' in html
+        assert "Comment ça marche" in html
+    assert "Un fournisseur doit acheter son énergie la veille avant midi" not in html
+
+
+def test_the_history_shows_seven_days_and_folds_the_older_ones() -> None:
+    days = [forecast(f"2026-12-{d:02d}", run=str(d)) for d in range(1, 10)]
+    html = demo_page.page(days, [], VALIDATION, [])
+    visible, folded = html.split("<details>", 1)
+    assert visible.count("fiche d'exécution") == 7
+    assert "<summary>Les 2 jours précédents</summary>" in folded
+    assert folded.split("</details>", 1)[0].count("fiche d'exécution") == 2
+    # Les plus récents d'abord : le 09/12 est visible, le 01/12 replié.
+    assert "/actions/runs/9" in visible and '/actions/runs/1"' in folded
+
+
+def test_seven_days_or_fewer_need_no_folded_block() -> None:
+    days = [forecast(f"2026-12-{d:02d}") for d in range(1, 8)]
+    html = demo_page.page(days, [], VALIDATION, [])
+    assert "<details>" not in html
+    assert html.count("fiche d'exécution") == 7
+
+
 def test_after_the_test_the_page_shows_no_purchase_volume_and_says_why() -> None:
     html = demo_page.page([forecast()], [], VALIDATION, [], TEST_RESULT)
     assert "MWh</b>" not in html and "À acheter" not in html
-    assert "Règle d'achat invalidée sur l'année de test" in html
-    assert "environ 0,13 € par MWh consommé, chiffre indicatif" in html
+    # Entrée 35 : plus d'encadré, la règle d'achat abandonnée est une ligne de « À savoir ».
+    assert "Et la décision d'achat" not in html and 'class="warn"' not in html
+    know = html.split("<h2>À savoir</h2>", 1)[1]
+    assert "Une règle d'achat tirée de la fourchette a été essayée puis abandonnée" in know
+    assert "environ 0,13 € par MWh consommé, chiffre indicatif" in know
     assert "que 44 % du temps sur l'année de test ; en été, 55 %" in html
     assert "<b>3,14 %</b>, 2,04 fois moins" in html
     assert "jugé une seule fois sur l'année suivante" in html
