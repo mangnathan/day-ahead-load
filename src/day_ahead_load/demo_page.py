@@ -2,14 +2,15 @@
 
 Construit un site fixe (HTML, CSS, SVG en ligne, aucun JavaScript) à partir des fichiers de la
 branche `donnees/previsions` : la dernière prévision et sa fourchette, l'historique des
-prévisions et absences avec le lien vers leur exécution GitHub, et la fiabilité. Depuis
+prévisions et absences avec le lien vers leur preuve (entrée 34), et la fiabilité. Depuis
 l'ouverture du test (ADR 0007), la page n'affiche plus de volume d'achat : la règle d'achat a
 coûté plus cher sur l'année de test, et la page le dit, avec la couverture réelle de la
 fourchette en hiver et en été.
 
 Sécurité : chaque valeur venue d'un fichier est échappée ; un identifiant d'exécution n'est
-mis en lien que s'il est fait de chiffres ; la politique de sécurité du contenu n'autorise que
-la feuille de style de la page. Aucune série de RTE, aucune donnée de la période de test.
+mis en lien que s'il est fait de chiffres, et un jour de preuve que s'il est une date valide ;
+la politique de sécurité du contenu n'autorise que la feuille de style de la page. Aucune
+série de RTE, aucune donnée de la période de test.
 """
 
 from __future__ import annotations
@@ -101,14 +102,42 @@ def signed(value: int) -> str:
     return f"+{value}" if value > 0 else f"−{-value}" if value < 0 else "0"
 
 
-def run_link(run_id: object) -> str:
-    """Lien vers l'exécution GitHub, seulement pour un identifiant fait de chiffres."""
+def proof_link(day: date, run_id: object, proofs: frozenset[date]) -> str:
+    """Lien de preuve d'un jour livré (entrée 34).
+
+    Un jour qui a son fichier de preuve OpenTimestamps mène à sa publication verrouillée, qui
+    dure ; sinon à la fiche de l'exécution, que GitHub efface après 90 jours, et seulement pour
+    un identifiant fait de chiffres.
+    """
+    if day in proofs:
+        return (
+            f'<a href="{e(REPOSITORY)}/releases/tag/preuve-{day.isoformat()}" '
+            'rel="noopener noreferrer">preuve durable</a>'
+        )
     text = str(run_id or "")
     if not text.isdigit():
         return "—"
     return (
-        f'<a href="{e(REPOSITORY)}/actions/runs/{text}" rel="noopener noreferrer">preuve GitHub</a>'
+        f'<a href="{e(REPOSITORY)}/actions/runs/{text}" '
+        'rel="noopener noreferrer">fiche d\'exécution</a>'
     )
+
+
+def proof_days(names: list[str]) -> frozenset[date]:
+    """Jours qui ont un fichier de preuve, d'après les noms `AAAA-MM-JJ.json.ots`.
+
+    Un nom qui n'a pas la forme d'une date valide est ignoré : il ne devient jamais un lien.
+    """
+    days = set()
+    for name in names:
+        stem = name.removesuffix(".json.ots")
+        if stem == name or len(stem) != 10:
+            continue
+        try:
+            days.add(date.fromisoformat(stem))
+        except ValueError:
+            continue
+    return frozenset(days)
 
 
 def margin_minutes(day: date, finished_utc: str) -> int:
@@ -186,7 +215,11 @@ def summary(content: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def history(forecasts: list[dict[str, Any]], absences: list[dict[str, Any]]) -> str:
+def history(
+    forecasts: list[dict[str, Any]],
+    absences: list[dict[str, Any]],
+    proofs: frozenset[date] = frozenset(),
+) -> str:
     items: list[tuple[str, str]] = []
     for record in forecasts:
         day = date.fromisoformat(record["contenu"]["jour_livre"])
@@ -201,7 +234,7 @@ def history(forecasts: list[dict[str, Any]], absences: list[dict[str, Any]]) -> 
                 f"<tr><td>{day:%d/%m}</td><td>{e(short_paris(finished))}</td>"
                 f'<td><span class="pill {css}">{e(status)}</span></td>'
                 f"<td>{signed(minutes)} min</td>"
-                f"<td>{run_link(run.get('workflow_run_id'))}</td></tr>",
+                f"<td>{proof_link(day, run.get('workflow_run_id'), proofs)}</td></tr>",
             )
         )
     for absence in absences:
@@ -212,7 +245,8 @@ def history(forecasts: list[dict[str, Any]], absences: list[dict[str, Any]]) -> 
                 day.isoformat(),
                 f"<tr><td>{day:%d/%m}</td><td>—</td>"
                 f'<td><span class="pill absent">absence</span></td>'
-                f"<td>{e(absence.get('cause', ''))}</td><td>{run_link(run_id)}</td></tr>",
+                f"<td>{e(absence.get('cause', ''))}</td>"
+                f"<td>{proof_link(day, run_id, proofs)}</td></tr>",
             )
         )
     rows = "".join(row for _, row in sorted(items, reverse=True))
@@ -264,6 +298,7 @@ def page(
     validation: Validation,
     months: list[MonthRow],
     test: TestResult | None = None,
+    proofs: frozenset[date] = frozenset(),
 ) -> str:
     kind, record = latest(forecasts, absences)
     if kind == "absence":
@@ -341,9 +376,10 @@ def page(
         )
         + "<p>Chaque jour, l'heure de publication est enregistrée par GitHub et ne peut pas être "
         "modifiée après coup.</p>"
-        f"{history(forecasts, absences)}"
-        '<p class="muted">Les prévisions sont lancées à la main chaque matin, en attendant un '
-        "démarrage automatique fiable.</p>"
+        f"{history(forecasts, absences, proofs)}"
+        '<p class="muted">La chaîne démarre seule chaque jour. Chaque prévision a deux preuves '
+        "de son heure : une copie déposée sur GitHub qui ne peut plus être modifiée, et une "
+        "inscription dans la chaîne Bitcoin, par le service OpenTimestamps.</p>"
         "<h3>En conditions réelles, mois par mois</h3>"
         f"{months_table(months)}"
     )
@@ -428,10 +464,11 @@ def site(
     validation: Validation,
     months: list[MonthRow],
     test: TestResult | None = None,
+    proofs: frozenset[date] = frozenset(),
 ) -> dict[str, str]:
     """Fichiers du site : nom -> contenu."""
     return {
-        "index.html": page(forecasts, absences, validation, months, test),
+        "index.html": page(forecasts, absences, validation, months, test, proofs),
         "style.css": STYLE,
         ".nojekyll": "",
     }
