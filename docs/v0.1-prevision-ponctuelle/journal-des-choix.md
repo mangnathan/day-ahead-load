@@ -924,3 +924,19 @@ Comparaisons sur la validation : 13, inchangé. Cette entrée ne touche ni au mo
 5. **Tests**, sans réseau : lien vers la publication quand le fichier de preuve existe, vers la fiche sinon ; identifiant non numérique ou date mal formée jamais mis en lien ; nouvelle phrase présente, ancienne absente.
 
 **Limite.** Un jour dont le fichier de preuve existe mais dont la publication a échoué aurait un lien mort ; ce cas est signalé par le ticket d'alerte et par le script de vérification.
+
+## 35. Lisibilité de la page de démonstration — 15/12/2026, avant le code
+
+Comparaisons sur la validation : 13, inchangé. Cette entrée ne change aucun chiffre, aucun fichier publié ni aucune règle de l'entrée 34 sur les liens de preuve.
+
+**Constat, relevé sur la page en ligne le 15/12/2026.** Un visiteur qui arrive sans le README ne sait pas qui fait la prévision ni pourquoi l'heure de midi compte. L'historique, qui s'allonge d'une ligne par jour, occupe déjà la moitié de la page avec 21 lignes. L'encadré « Et la décision d'achat ? » parle d'une règle que la page n'a jamais présentée.
+
+**Options pour l'historique.** (1) Afficher les 7 derniers jours et renvoyer vers la branche de données : les liens de preuve des jours plus anciens disparaissent de la page ; (2) afficher les 7 derniers jours, puis les autres dans un bloc repliable `<details>`, qui fonctionne sans JavaScript : tous les liens de preuve restent sur la page ; (3) une page séparée pour l'historique : un second fichier à construire et à tester. L'option (2) est retenue.
+
+### Règle
+
+1. **Une phrase de présentation** sous le titre : « Un projet personnel prévoit ici la consommation électrique française du lendemain avec les seules données disponibles à midi la veille, l'heure où un fournisseur doit acheter son énergie. », suivie d'un lien « Comment ça marche » vers le README du dépôt. La phrase « Un fournisseur doit acheter son énergie la veille avant midi », qu'elle remplace, disparaît de la ligne de publication.
+2. **L'historique** montre les 7 jours les plus récents, prévisions et absences confondues, puis les autres dans un bloc repliable intitulé « Les N jours précédents », N étant leur nombre. Sans jour plus ancien, pas de bloc. L'ordre, les colonnes et les liens de preuve ne changent pas.
+3. **L'encadré sur l'achat** est retiré. Sa phrase devient une ligne de la liste « À savoir » : « Une règle d'achat tirée de la fourchette a été essayée puis abandonnée : sur l'année de test, elle a coûté plus cher qu'acheter la prévision centrale (environ X € par MWh consommé, chiffre indicatif). », X venant du résultat du test, comme aujourd'hui. Avant l'ouverture du test, rien ne change.
+4. **Sécurité inchangée** : aucun script, la politique de sécurité du contenu reste la même, toute valeur venue d'un fichier reste échappée.
+5. **Tests**, sans réseau : phrase de présentation et lien vers le README présents ; avec 9 jours, 7 lignes visibles et un bloc « Les 2 jours précédents » ; avec 7 jours ou moins, pas de bloc ; plus d'encadré d'achat, et la ligne d'achat présente dans « À savoir » après l'ouverture du test.
