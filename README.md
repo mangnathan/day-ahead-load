@@ -6,7 +6,7 @@
 
 **[Voir la prévision de demain, en ligne](https://mangnathan.github.io/day-ahead-load/)** : la courbe de la journée avec sa fourchette, l'historique des prévisions avec la preuve de leur heure, et ce que le test a montré de leur fiabilité. Page mise à jour à chaque prévision.
 
-État : v1.1 terminée. L'année de test, tenue fermée depuis le début du projet, a été ouverte une seule fois le 01/12/2026. Verdict : la prévision tient son objectif, de justesse ; sa fourchette d'incertitude est précise mais trop étroite en hiver et en été ; la règle d'achat a coûté plus cher que d'acheter simplement la prévision, et elle est abandonnée. Chaque jour, une chaîne automatique publie la prévision du lendemain avec la preuve de son heure. Depuis la v1.1, elle démarre seule malgré les retards de GitHub, et la preuve de l'heure ne disparaît plus au bout de 90 jours : les 7 jours de la semaine d'observation ont été publiés à l'heure, sans intervention, avec leurs deux preuves.
+État : v1.1 terminée (décembre 2026). Chaque jour, une prévision est publiée automatiquement avant midi, avec une preuve de son heure qui ne disparaît pas.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/mape-test-sombre.svg">
@@ -29,7 +29,7 @@ Trois mesures servent partout :
 
 - **l'erreur moyenne**, ou MAPE : l'écart moyen entre la prévision et la consommation réelle, en pourcentage de la consommation ;
 - **la fourchette à 80 %** : l'intervalle qui devrait contenir la consommation réelle 8 fois sur 10. Celle à 95 % devrait la contenir 19 fois sur 20 ;
-- **l'intervalle à 95 %**, entre crochets : ce que donneraient les mêmes données découpées autrement. L'année est rejouée 10 000 fois en tirant au hasard des semaines entières. Un écart est dit sûr quand tout son intervalle est du même côté de zéro.
+- **la marge d'incertitude du résultat**, entre crochets : ce que donneraient les mêmes données découpées autrement. L'année est rejouée 10 000 fois en tirant au hasard des semaines entières, et la marge contient 95 % de ces tirages. Un écart est dit sûr quand toute sa marge est du même côté de zéro.
 
 ### Sur l'année de test : le verdict de la v1.0
 
@@ -40,7 +40,7 @@ L'année de test, du 01/09/2025 au 31/08/2026, n'a servi à aucun choix. Elle a 
 | Précision de la prévision | Au moins 2 fois moins d'erreur que de répéter la semaine précédente | 3,14 % contre 6,42 %, soit 2,04 fois moins [1,66 ; 2,51] | **Atteint, de justesse** |
 | Fiabilité de la fourchette | La fourchette à 80 % contient la consommation 75 à 85 % du temps, celle à 95 %, 92 à 98 % | 66,1 % et 86,3 % | **Manqué** |
 | Précision de la fourchette | Meilleure que la fourchette construite à partir de la semaine précédente, selon un score qui pénalise à la fois une fourchette trop large et une consommation qui en sort | 2,3 fois meilleure, écart sûr | **Atteint** |
-| Décision d'achat | Coûter moins cher que d'acheter la valeur centrale de la prévision | 597 758 € de plus sur l'année [+14 794 ; +1 213 833] | **Manqué, perte sûre** |
+| Décision d'achat | Coûter moins cher que d'acheter la valeur centrale de la prévision | Environ 600 000 € de plus sur l'année, pour un fournisseur à 1 % de part de marché, entre 15 000 € et 1,2 million selon la marge d'incertitude | **Manqué, perte sûre** |
 
 - **La prévision** fait mieux que toutes les méthodes disponibles à midi, avec plus de deux fois moins d'erreur que de répéter la semaine précédente ou l'an dernier, mais sans marge : avec un autre découpage, le rapport pourrait tomber à 1,66. Elle se dégrade de janvier à mars (3,81 %) et en juillet et août (3,62 %), et prévoit en moyenne 298 MW (mégawatts) de trop. La prévision de RTE, publiée après midi, fait 2,62 %, soit 0,53 point de moins [0,06 ; 1,01] : un écart qui n'était pas mesurable sur la validation l'est sur le test.
 - **La fourchette** est juste à l'automne et au printemps, mais elle n'a contenu la consommation que 44 % du temps en hiver et 55 % en été, pour 80 % promis. Sa largeur change peu d'une saison à l'autre alors que l'erreur double presque : elle ne s'élargit pas quand il le faudrait. Elle reste bien plus précise que la fourchette construite à partir de la semaine précédente, qui contient la consommation au bon taux mais est près de trois fois plus large. Le rapport avance deux explications possibles, non démontrées.
@@ -55,7 +55,7 @@ Mesurés sur la période de validation, du 15/03/2024 au 31/08/2025, avec la mé
 
 **La prévision**, réentraînée chaque mois sur les seuls jours déjà publiés :
 
-| Prévision | Erreur moyenne | Erreur de la référence moins celle de ce projet, en points [intervalle à 95 %] |
+| Prévision | Erreur moyenne | Erreur de la référence moins celle de ce projet, en points [marge d'incertitude] |
 |---|---|---|
 | **day-ahead-load** | **2,67 %** | |
 | Répéter la même demi-heure 7 jours avant | 6,04 % | +3,37 [+2,55 ; +4,25] |
@@ -80,16 +80,14 @@ Ces chiffres étaient optimistes, comme prévu : treize modèles ont été compa
 
 ### La chaîne quotidienne
 
-Observée du 25 au 30/11/2026 : chacun des 6 jours a reçu sa prévision, sans absence ni erreur, en 31 secondes à 2 minutes 20 de calcul. Les départs programmés sur GitHub sont partis chaque jour avec 8 à 13 heures de retard : toutes les prévisions ont donc été lancées à la main, et 3 sur 6 sont arrivées après midi. Le 02/12/2026, un départ est même parti avec 21 h 38 de retard. La v1.1 répond à ces retards par un départ par heure.
+Une chaîne automatique publie chaque jour la prévision du lendemain. Les démarrages programmés de GitHub arrivant avec 8 à plus de 21 heures de retard, la v1.1 en prévoit un par heure. Observée du 05 au 11/12/2026, elle a atteint ses deux objectifs, fixés avant le code :
 
-Observée sur les jours livrés du 05 au 11/12/2026, la v1.1 a atteint ses deux critères, fixés avant le code :
-
-| Critère | Résultat |
+| Objectif | Résultat |
 |---|---|
-| Démarrage automatique : 7 jours sur 7 calculés avant midi, sans lancement manuel | **Atteint** : 7 sur 7, de 2 h 07 à 2 h 28 avant midi, sans météo de secours, malgré des départs arrivés avec 7,5 à 13,5 heures de retard |
-| Preuve durable : publication verrouillée identique au fichier, ancrage complet en moins de 48 heures, vérification sans jeton depuis une copie neuve | **Atteint** : ancrage complet en 1,6 à 7,8 heures ; 13 jours vérifiés du 04 au 16/12, aucun non conforme |
+| Démarrer seule chaque jour et publier avant midi | **Atteint** : 7 jours sur 7, plus de 2 heures avant midi, malgré des démarrages de GitHub arrivés avec 7 à 13 heures de retard |
+| Prouver l'heure de chaque prévision sans dépendre des traces que GitHub efface | **Atteint** : chaque jour a une copie qui ne peut plus être modifiée et une inscription dans un registre public, vérifiées par un contrôle que n'importe qui peut relancer |
 
-La chaîne reste en service, sans vérification quotidienne : ses prévisions forment l'évaluation en conditions réelles, faite mois par mois à la publication de la consommation consolidée.
+La chaîne reste en service sans vérification quotidienne : ses prévisions serviront à l'évaluation en conditions réelles, mois par mois, dès que RTE publiera la consommation validée de ces jours.
 
 Le détail est dans les rapports de la [v0.1](docs/pdf/day-ahead-load_v0.1_Rapport-prevision-ponctuelle.pdf), de la [v0.2](docs/pdf/day-ahead-load_v0.2_Rapport-incertitude.pdf), de la [v0.3](docs/pdf/day-ahead-load_v0.3_Rapport-decision.pdf), de la [v0.4](docs/pdf/day-ahead-load_v0.4_Rapport-chaine-quotidienne.pdf), de la [v1.0](docs/pdf/day-ahead-load_v1.0_Rapport-test.pdf) et de la [v1.1](docs/pdf/day-ahead-load_v1.1_Rapport-chaine.pdf) (PDF).
 
@@ -148,21 +146,24 @@ Les fichiers contiennent aussi un volume d'achat, gardé pour la trace : la règ
 - **Un cadre fixé avant de modéliser.** Le besoin, les données, les références à battre, le découpage dans le temps et les critères de réussite et d'échec ont été écrits avant tout modèle, dans la [note de cadrage](docs/adr/0001-cadrage.md).
 - **Un test ouvert une seule fois.** L'entraînement s'arrête au 14/03/2024, la validation au 31/08/2025. Le test, du 01/09/2025 au 31/08/2026, est resté fermé jusqu'au 01/12/2026 : un verrou dans le code refusait tout calcul d'erreur sur cette période. Son protocole a été écrit et publié avant l'ouverture, avec un essai à blanc sur la validation qui retrouve exactement les chiffres déjà publiés. Le résultat est enregistré tel quel, et rien n'a été réglé après l'ouverture.
 - **Chaque choix a sa règle, écrite avant le calcul.** Le [journal des choix](docs/v0.1-prevision-ponctuelle/journal-des-choix.md) note, date et enregistre chaque règle avant le calcul qui la tranche. Il compte aussi les modèles évalués sur la validation, treize à ce jour, parce que chaque comparaison rend le score de validation un peu plus flatteur.
-- **Un gain doit sortir du hasard.** Un modèle plus complexe n'est retenu que s'il gagne plus de 1 % et si l'intervalle à 95 % de la différence ne contient pas 0. Cette règle a écarté une correction de la météo qui gagnait 1,6 %.
+- **Un gain doit sortir du hasard.** Un modèle plus complexe n'est retenu que s'il gagne plus de 1 % et si la marge d'incertitude de la différence ne contient pas 0. Cette règle a écarté une correction de la météo qui gagnait 1,6 %.
 - **Des références étiquetées.** Chaque référence est dite réaliste, optimiste ou avantagée selon les données qu'elle utilise. La prévision de RTE est comparée, jamais visée.
 
 ## Limites
 
+**Sur les résultats**
+
 - Le verdict repose sur une seule année de test. La précision de la prévision passe l'objectif sans marge : une autre année pourrait la placer juste en dessous.
-- Les prévisions météo archivées de mars à novembre 2024 sont des calculs refaits par ECMWF, et rien n'établit que celles de novembre 2024 à mai 2026 soient les prévisions publiées à l'époque. Le test en dépend sur environ 8 mois sur 12.
-- Le portefeuille est la consommation nationale mise à l'échelle. Un vrai portefeuille, plus petit, varie davantage.
-- Les vacances scolaires et le calendrier propre à l'Alsace-Moselle ne sont pas dans le modèle.
-- Le biais par temps froid n'a pas d'explication établie, et les deux pires jours de la validation tombent sur les deux premiers jours de l'archive de météo prévue, où la température lissée sur 72 heures manque.
 - La fourchette n'est pas fiable en hiver ni en été. La prédiction écrite avant le test annonçait une fourchette trop étroite en hiver, ce qui s'est confirmé, mais trop large en été, ce qui a été démenti. La corriger serait un nouveau projet, à juger sur des données qui n'ont pas servi ici.
 - La règle d'achat est invalidée : un prix de référence fixe ne suffit pas pour décider. Il faudrait au moins le prix du marché de la veille, sous une licence qui permette de le réutiliser.
-- Le modèle de la chaîne quotidienne reste celui figé à la fin de la validation, avec sa fourchette : aucun réglage n'a suivi l'ouverture du test.
+- Les prévisions météo archivées de mars à novembre 2024 sont des calculs refaits par ECMWF, et rien n'établit que celles de novembre 2024 à mai 2026 soient les prévisions publiées à l'époque. Le test en dépend sur environ 8 mois sur 12.
+- Le portefeuille est la consommation nationale mise à l'échelle. Un vrai portefeuille, plus petit, varie davantage.
+- Le modèle ignore les vacances scolaires et le calendrier propre à l'Alsace-Moselle. Il prévoit trop par temps froid, sans explication établie ; les deux pires jours de la validation tombent sur les deux premiers jours de l'archive de météo prévue, où la température lissée sur 72 heures manque.
+
+**Sur la chaîne quotidienne**
+
 - Le démarrage automatique dépend des départs programmés de GitHub, qui n'ont aucune heure garantie et peuvent être abandonnés. Si aucun départ n'arrive, aucune alerte ne part : le jour manquant ne se voit qu'après coup, sur la page en ligne. Contournement : lancer la prévision quotidienne à la main depuis l'onglet Actions.
-- GitHub coupe les départs programmés d'un dépôt public après 60 jours sans activité, sans définir l'activité. Contournement : vérifier dans l'onglet Actions, environ 50 jours après la dernière modification, que les départs tournent toujours.
+- GitHub coupe les départs programmés d'un dépôt public après 60 jours sans activité, sans définir l'activité. Surveillance : vérifier dans l'onglet Actions, environ 50 jours après la dernière modification, que les départs tournent toujours.
 - Les 8 jours livrés du 26/11 au 03/12/2026, avant la mise en service de la preuve durable, n'ont que la fiche de leur exécution, à capturer dans la Wayback Machine de l'Internet Archive avant sa suppression par GitHub ([suivi des captures](docs/v1.1-chaine/captures-wayback.md)). La vérification complète d'un ancrage OpenTimestamps demande un nœud Bitcoin.
 - La consommation consolidée est publiée sur la plateforme ODRÉ plus tard que prévu. En décembre 2026, le niveau des 52 semaines s'arrête donc un mois plus tôt que celui avec lequel le modèle a été validé, et chaque prévision concernée le signale.
 
@@ -317,12 +318,12 @@ Une erreur dans une prévision, un chiffre ou la documentation : ouvrez un ticke
 
 **What it is.** day-ahead-load forecasts French national electricity consumption for each half-hour of the next day, using only the data available at noon the day before, when an electricity supplier must buy its energy. For each half-hour it gives a central value, the most likely one, and an uncertainty range around it. RTE, the French grid operator, publishes a better forecast, but only after noon, too late for this decision. The latest forecast is shown on a [public page](https://mangnathan.github.io/day-ahead-load/), in French.
 
-**Does it work?** The project was judged once on a test year that played no part in any choice (September 2025 to August 2026), against four criteria set before any model was built. Error is the mean absolute percentage error (MAPE): the average gap between forecast and actual consumption, as a percentage of consumption. Ranges in brackets show what other cuts of the same data would give, by redrawing whole weeks at random 10,000 times.
+**Does it work?** The project was judged once on a test year that played no part in any choice (September 2025 to August 2026), against four criteria set before any model was built. Error is the mean absolute percentage error (MAPE): the average gap between forecast and actual consumption, as a percentage of consumption. Margins of uncertainty, in brackets, show what other cuts of the same data would give, by redrawing whole weeks at random 10,000 times.
 
 - **Forecast accuracy: target met, just.** 3.14 % error against 6.42 % when repeating the previous week, so 2.04 times less error, for a target of at least 2 (range 1.66 to 2.51). RTE's forecast, published too late to buy, does better at 2.62 %.
 - **Reliability of the uncertainty range: target missed.** The range meant to contain actual consumption 80 % of the time did so 66.1 % of the time, and only 44 % in winter and 55 % in summer. The 95 % range did so 86.3 % of the time.
 - **Precision of the range: target met.** On a score that penalises both a range that is too wide and consumption falling outside it, the range is 2.3 times better than one built from the previous week, a clear gain.
-- **Purchase rule: target missed, rule dropped.** The rule advised buying slightly less than the central value. For a supplier with a 1 % market share, it cost about 598,000 € more over the year than buying the central value, about 0.13 € per MWh consumed. These amounts are indicative: they rest on a fixed reference price.
+- **Purchase rule: target missed, rule dropped.** The rule advised buying slightly less than the central value. For a supplier with a 1 % market share, it cost about 600,000 € more over the year than buying the central value, about 0.13 € per MWh consumed. These amounts are indicative: they rest on a fixed reference price.
 
 One caveat applies to all results: for about 8 of the 12 test months, the weather forecasts are later re-runs by ECMWF, the European weather forecasting centre, which may be slightly better than those available at the time.
 
@@ -330,7 +331,7 @@ One caveat applies to all results: for about 8 of the 12 test months, the weathe
 
 **Method.** Every choice follows a rule written and committed before the computation that settles it. A more complex model is kept only if its gain is clearly larger than chance. The test year was locked in the code until its single opening, and nothing was tuned afterwards.
 
-**Status and limits.** Version 1.1 is complete. It adds the durable proof and an automatic start: GitHub's scheduled runs started 8 to more than 21 hours late, so the pipeline is scheduled every hour, and each run waits for the day's weather or stops if it is too early. Over the observation week (forecasts for 5 to 11 December 2026), all 7 forecasts were computed on time without any manual start, and every file's proofs were complete and checked from a fresh copy without a token. The pipeline keeps running without daily checks; its forecasts feed the real-conditions evaluation, month by month. The verdict rests on a single test year, the uncertainty range is unreliable in winter and summer, and the portfolio is national consumption scaled down.
+**Status and limits.** Version 1.1 is complete. It adds the durable proof and an automatic start: GitHub's scheduled runs started 8 to more than 21 hours late, so the pipeline is scheduled every hour, and each run waits for the day's weather or stops if it is too early. Over the observation week (forecasts for 5 to 11 December 2026), all 7 forecasts were published more than 2 hours before noon without any manual start. Each one has a copy that can no longer be changed and an entry in a public register, checked by a test anyone can rerun. The pipeline keeps running without daily checks; its forecasts feed the real-conditions evaluation, month by month. The verdict rests on a single test year, the uncertainty range is unreliable in winter and summer, and the portfolio is national consumption scaled down.
 
 **Run it.** With Python 3.12 and [uv](https://docs.astral.sh/uv/): `uv sync`, then `uv run pytest`. The forecasts can be read as shown in [Utiliser les prévisions](#utiliser-les-prévisions). Reports, decision records and the decision log are in French.
 
