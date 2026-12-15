@@ -24,7 +24,9 @@ from zoneinfo import ZoneInfo
 PARIS = ZoneInfo("Europe/Paris")
 REPOSITORY = "https://github.com/mangnathan/day-ahead-load"
 DATA_BRANCH = f"{REPOSITORY}/tree/donnees/previsions"
+README = f"{REPOSITORY}#readme"
 HALF_HOUR_H = 0.5
+RECENT_DAYS = 7
 CSP = "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
 WEEKDAYS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
 MONTHS = (
@@ -249,10 +251,20 @@ def history(
                 f"<td>{proof_link(day, run_id, proofs)}</td></tr>",
             )
         )
-    rows = "".join(row for _, row in sorted(items, reverse=True))
+    ordered = [row for _, row in sorted(items, reverse=True)]
+    header = (
+        "<tr><th>Jour prévu</th><th>Publiée le</th><th>Statut</th>"
+        "<th>Marge avant midi</th><th>Preuve</th></tr>"
+    )
+    recent = "".join(ordered[:RECENT_DAYS])
+    table = f'<div class="scroll"><table>{header}{recent}</table></div>'
+    older = ordered[RECENT_DAYS:]
+    if not older:
+        return table
+    # Entrée 35 : les jours plus anciens restent sur la page, avec leur preuve, mais repliés.
     return (
-        '<div class="scroll"><table><tr><th>Jour prévu</th><th>Publiée le</th><th>Statut</th>'
-        f"<th>Marge avant midi</th><th>Preuve</th></tr>{rows}</table></div>"
+        f"{table}<details><summary>Les {len(older)} jours précédents</summary>"
+        f'<div class="scroll"><table>{header}{"".join(older)}</table></div></details>'
     )
 
 
@@ -321,8 +333,7 @@ def page(
         head = (
             f'<p class="sub">Prévision du <b>{e(long_date(day))}</b>, publiée le '
             f"{first} {MONTHS[published.month - 1]} à {published.hour} h "
-            f"{published.minute:02d} ({status}). Un fournisseur doit acheter son énergie "
-            "la veille avant midi.</p>"
+            f"{published.minute:02d} ({status}).</p>"
         )
         coverage_note = (
             ""
@@ -330,14 +341,6 @@ def page(
             else '<p class="muted">En hiver, la fourchette à 80 % n\'a contenu la consommation '
             f"que {number(test.winter_80, 0)} % du temps sur l'année de test ; en été, "
             f"{number(test.summer_80, 0)} %.</p>"
-        )
-        purchase = (
-            ""
-            if test is None
-            else "<h2>Et la décision d'achat ?</h2>"
-            "<p class=\"warn\">Règle d'achat invalidée sur l'année de test : elle a coûté plus "
-            "cher qu'acheter la prévision centrale (environ "
-            f"{number(test.purchase_cost_per_mwh, 2)} € par MWh consommé, chiffre indicatif).</p>"
         )
         body = (
             '<div class="cards">'
@@ -354,7 +357,7 @@ def page(
             '<p class="legend"><span class="sw sw-line"></span>prévision centrale'
             '<span class="sw sw-80"></span>8 cas sur 10'
             '<span class="sw sw-95"></span>19 cas sur 20</p>'
-            f"{coverage_note}{purchase}"
+            f"{coverage_note}"
         )
     ratio = number(validation.naive_week / validation.model, 1)
     tested = (
@@ -392,6 +395,10 @@ def page(
         "<title>Prévision de consommation du lendemain</title>"
         '<link rel="stylesheet" href="style.css"></head><body><main>'
         "<h1>Consommation électrique de la France demain</h1>"
+        "<p>Un projet personnel prévoit ici la consommation électrique française du lendemain "
+        "avec les seules données disponibles à midi la veille, l'heure où un fournisseur doit "
+        f'acheter son énergie. <a href="{e(README)}" rel="noopener noreferrer">Comment ça '
+        "marche</a></p>"
         f"{head}{body}{reliability}"
         "<h2>À savoir</h2><ul>"
         "<li>Ce sont des prévisions produites par ce projet, pas des données de RTE.</li>"
@@ -402,6 +409,10 @@ def page(
             else "<li>Le modèle a été mis au point jusqu'au 31/08/2025, puis jugé une seule "
             "fois sur l'année suivante, jamais utilisée pour le régler : deux objectifs sur "
             "quatre atteints.</li>"
+            "<li>Une règle d'achat tirée de la fourchette a été essayée puis abandonnée : sur "
+            "l'année de test, elle a coûté plus cher qu'acheter la prévision centrale (environ "
+            f"{number(test.purchase_cost_per_mwh, 2)} € par MWh consommé, chiffre "
+            "indicatif).</li>"
         )
         + "<li>Le portefeuille est la France entière : un vrai portefeuille de clients varie "
         "davantage.</li></ul>"
@@ -453,6 +464,7 @@ th { color:var(--muted); font-weight:600; font-size:13px; }
 .ok { background:var(--ok); } .late { background:var(--late); }
 .absent { background:var(--absent); }
 a { color:var(--blue); }
+details { margin-top:8px; } summary { cursor:pointer; color:var(--blue); font-size:14px; }
 footer { color:var(--muted); font-size:12px; margin-top:28px; border-top:1px solid var(--line);
   padding-top:10px; }
 """
