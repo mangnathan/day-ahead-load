@@ -1,0 +1,11 @@
+{
+  "jour_livre": "2027-01-02",
+  "cause": "niveau des 52 semaines absent",
+  "execution": {
+    "workflow_run_id": "53107405264",
+    "depart": "programmé",
+    "programmation": "37 0 * * *",
+    "attente_de_la_meteo_min": 60,
+    "calcul_de_secours_pour_la_veille": false
+  }
+}
